@@ -65,12 +65,12 @@ onMounted(cargar)
 <style scoped>
 .lb{padding:20px;max-width:900px}
 h1{margin:0 0 4px;font-size:22px}.sub{color:#64748b;margin:0 0 16px}
-.drop{display:flex;gap:12px;align-items:center;justify-content:space-between;border:2px dashed #cbd5e1;border-radius:12px;padding:22px;background:#f8fafc}
+.drop{display:flex;gap:12px;align-items:center;justify-content:space-between;border:2px dashed #cbd5e1;border-radius:12px;padding:22px;background:#f8fafc;color:#0f172a}
 .drop.on{border-color:#2563eb;background:#eff6ff}
 .lnk{cursor:pointer;color:#2563eb;font-weight:600}
 .btn{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}.btn.sec{background:#0f172a;margin-top:8px}
-.card{border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:16px;background:#fff}
+.card{border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:16px;background:#fff;color:#0f172a}
 .card h3{margin:0 0 8px;font-size:15px}.big{font-size:17px;font-weight:700;margin:0}.mut{color:#64748b;margin:4px 0}
 .err{color:#dc2626}.warn{color:#b45309;background:#fffbeb;padding:8px;border-radius:8px}
 table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}

@@ -29,6 +29,7 @@ export const useAuthStore = defineStore('auth', () => {
       'incidencias', 'hospitales', 'catalogos', 'tabulador',
       'usuarios', 'configuracion', 'importaciones', 'fatiga_buscador',
       'camaras', 'mesa_ayuda', 'paquetes', 'dispositivos', 'sistema', 'lector_biometrico',
+      'biometricos_equipos', 'biometricos_marcaciones',
     ]
     // Biométrico es una vista base: la ven todos los usuarios siempre.
     // Registros NO: depende de los permisos asignados (módulo asistencias).
