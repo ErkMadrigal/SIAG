@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth.js'
 import { useUiStore } from '@/stores/ui.js'
 import DialogHost from '@/components/ui/DialogHost.vue'
 
+
 const auth = useAuthStore()
 const ui   = useUiStore()
 
