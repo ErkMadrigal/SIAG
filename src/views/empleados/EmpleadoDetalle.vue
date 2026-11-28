@@ -137,6 +137,40 @@
           </template>
         </div>
 
+        <!-- Marcaciones del biométrico -->
+        <div v-if="auth.esAdmin && bioMarc.cargado && bio.valor" class="hoy-box">
+          <div class="hoy-hdr">
+            <span><i class="ti ti-fingerprint"></i> Marcaciones del biométrico</span>
+            <span class="hoy-count">{{ bioMarc.hoy }} hoy · {{ bioMarc.total }} en total</span>
+          </div>
+          <div v-if="!bioMarc.ultimas.length" class="hoy-vacio">Aún no hay marcaciones del biométrico de este empleado</div>
+
+          <!-- Entrada y salida según su turno -->
+          <div v-if="bioMarc.jornadas.length" class="jor-hdr">
+            <i class="ti ti-clock-hour-4"></i> Entrada y salida por turno
+            <span class="jor-turno">{{ bioMarc.turno ? 'Turno ' + bioMarc.turno : 'Sin turno asignado' }}<template v-if="bioMarc.duracion"> · {{ bioMarc.duracion }} h</template></span>
+          </div>
+          <div v-for="j in bioMarc.jornadas" :key="j.entrada" class="hoy-row jor-row">
+            <span class="asis-pill sm" :class="estadoJ[j.estado][0]">{{ estadoJ[j.estado][1] }}</span>
+            <span class="jor-fecha">{{ diaJ(j.entrada) }}</span>
+            <span class="jor-hm">Entrada <b>{{ hmJ(j.entrada) }}</b></span>
+            <span class="jor-hm">Salida <b>{{ j.salida ? hmJ(j.salida) : '—' }}</b><small v-if="otroDiaJ(j)"> (día siguiente)</small></span>
+            <span class="hoy-ub">
+              <template v-if="j.horas">{{ j.horas }} h trabajadas</template>
+              <template v-else-if="j.esperada">Salida esperada {{ hmJ(j.esperada) }}</template>
+            </span>
+            <span v-if="j.anticipada_min" class="badge-ant"><i class="ti ti-alert-triangle"></i> Salida anticipada · {{ fmtMin(j.anticipada_min) }}</span>
+          </div>
+
+          <div v-if="bioMarc.ultimas.length" class="jor-hdr" style="margin-top:12px"><i class="ti ti-list"></i> Últimas marcaciones</div>
+          <div v-for="m in bioMarc.ultimas" :key="m.id" class="hoy-row">
+            <span class="asis-pill sm dentro"><i class="ti ti-fingerprint"></i>Marcación</span>
+            <span class="hoy-hora">{{ String(m.hora).slice(0, 8) }}</span>
+            <span class="hoy-hora" style="min-width:86px;font-weight:500;color:var(--tx2)">{{ formatFecha(m.fecha) }}</span>
+            <span class="hoy-ub">{{ m.equipo || bioMetodo(m.metodo) || '—' }}</span>
+          </div>
+        </div>
+
         <div class="sec-footer" style="justify-content: flex-start; margin-top: 14px;">
           <button class="btn-sm" @click="abrirHistorial">
             <i class="ti ti-history"></i> Ver historial de asistencia
@@ -616,6 +650,7 @@ import { useAuthStore } from '@/stores/auth.js'
 import PermisosAppModal from '@/components/ui/PermisosAppModal.vue'
 import AccionesRostroModal from '@/components/ui/AccionesRostroModal.vue'
 import { lectorBiometricoService } from '@/services/lectorBiometrico.service.js'
+import { biometricosService } from '@/services/biometricos.service.js'
 const { can } = usePermisos()
 
 const route  = useRoute()
@@ -643,7 +678,26 @@ async function cargarBio() {
     bio.disponible = r.disponible !== false
     bio.valor = r.id_biometrico || null
   } catch { bio.disponible = false }
+  cargarBioMarc()
 }
+
+// Marcaciones que ha hecho en el biométrico (Hikvision / CSV del lector)
+const bioMarc = reactive({ cargado: false, hoy: 0, total: 0, ultimas: [], jornadas: [], turno: null, duracion: null })
+async function cargarBioMarc() {
+  if (!auth.esAdmin || !empleado.value) return
+  try {
+    const r = await biometricosService.deEmpleado(empleado.value.id)
+    bioMarc.hoy = r.hoy || 0; bioMarc.total = r.total || 0; bioMarc.ultimas = r.ultimas || []
+    bioMarc.jornadas = r.jornadas || []; bioMarc.turno = r.turno || null; bioMarc.duracion = r.duracion_horas || null
+    bioMarc.cargado = r.disponible !== false
+  } catch { bioMarc.cargado = false }
+}
+// Jornada por turno: entrada, salida (puede ser al día siguiente) y estado
+const hmJ = v => v ? String(v).slice(11, 16) : '—'
+const diaJ = v => v ? formatFecha(String(v).slice(0, 10)) : '—'
+const otroDiaJ = j => j.salida && String(j.salida).slice(0, 10) !== String(j.entrada).slice(0, 10)
+const estadoJ = { completa: ['dentro', 'Completa'], en_turno: ['dentro', 'En turno'], sin_salida: ['fuera', 'Sin salida'] }
+const bioMetodo = m => ({ faceOrFpOrCardOrPw: 'Rostro / huella / tarjeta', face: 'Rostro', fp: 'Huella', card: 'Tarjeta', pw: 'Contraseña' }[m] || m || '')
 async function guardarBio(quitar) {
   const num = String(bio.nuevo || '').replace(/\D/g, '')
   if (!quitar && !num) { bio.msg = 'Escribe solo el número del lector'; return }
@@ -1471,6 +1525,12 @@ select option { background: var(--bg1); }
 .hoy-hdr i { color: var(--acc); margin-right: 4px; }
 .hoy-count { font-weight: 500; color: var(--tx2); }
 .hoy-vacio { font-size: 12px; color: var(--tx2); padding: 6px 0; }
+.jor-hdr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--tx1, var(--tx0)); margin: 4px 0 6px; }
+.jor-hdr i { color: var(--acc); }
+.jor-turno { margin-left: auto; font-weight: 500; color: var(--tx2); }
+.jor-row { flex-wrap: wrap; row-gap: 4px; }
+.jor-fecha { color: var(--tx2); min-width: 86px; font-size: 12px; }
+.jor-hm { color: var(--tx1, var(--tx0)); } .jor-hm b { color: var(--tx0); font-variant-numeric: tabular-nums; } .jor-hm small { color: var(--tx3); }
 .hoy-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 0.5px solid var(--bdr2); font-size: 13px; }
 .hoy-row:first-of-type { border-top: none; }
 .hoy-hora { font-weight: 600; color: var(--tx0); min-width: 62px; }

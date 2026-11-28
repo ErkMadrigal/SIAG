@@ -441,9 +441,10 @@ async function exportarExcel() {
 </script>
 
 <style scoped>
-.tabs-reg{display:flex;gap:8px;margin-bottom:14px}
-.tabs-reg button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 16px;cursor:pointer;font-weight:600}
-.tabs-reg button.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.tabs-reg{display:inline-flex;gap:4px;margin-bottom:14px;background:var(--bg1);border:0.5px solid var(--bdr);border-radius:10px;padding:4px}
+.tabs-reg button{border:none;background:transparent;border-radius:7px;padding:7px 16px;cursor:pointer;font-weight:500;font-size:13px;color:var(--tx2);font-family:inherit}
+.tabs-reg button:hover{background:var(--bg2);color:var(--tx0)}
+.tabs-reg button.on{background:var(--acc-dim);color:var(--acc);font-weight:600}
 .bio-view { display: flex; flex-direction: column; gap: 14px; }
 
 .view-header {
