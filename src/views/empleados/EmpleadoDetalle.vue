@@ -51,17 +51,18 @@
           <div class="asis-item">
             <span class="asis-label">Estado actual</span>
             <div v-if="loadingAsistencia" class="asis-skel"></div>
-            <span v-else class="asis-pill" :class="asistencia.estado">
-              <i class="ti" :class="asistencia.estado === 'dentro' ? 'ti-door-enter' : 'ti-door-exit'"></i>
-              {{ asistencia.estado === 'dentro' ? 'Dentro (con entrada activa)' : asistencia.estado === 'fuera' ? 'Fuera' : 'Sin registros' }}
+            <span v-else class="asis-pill" :class="estadoUni">
+              <i class="ti" :class="estadoUni === 'dentro' ? 'ti-door-enter' : 'ti-door-exit'"></i>
+              {{ estadoUni === 'dentro' ? 'Dentro (con entrada activa)' : estadoUni === 'fuera' ? 'Fuera' : 'Sin registros' }}
             </span>
           </div>
 
           <div class="asis-item">
             <span class="asis-label">Último registro</span>
             <div v-if="loadingAsistencia" class="asis-skel"></div>
-            <span v-else-if="asistencia.ultima_fecha" class="asis-valor">
-              {{ asistencia.ultimo_tipo }} — {{ formatFecha(asistencia.ultima_fecha) }} {{ asistencia.ultima_hora }}
+            <span v-else-if="unificado" class="asis-valor">
+              {{ unificado.tipo }} — {{ formatFecha(unificado.ts.slice(0, 10)) }} {{ unificado.ts.slice(11, 19) }}
+              <span class="origen-tag" :class="unificado.origen">{{ unificado.origen === 'biometrico' ? 'BIOMÉTRICO' : 'APP' }}</span>
             </span>
             <span v-else class="asis-valor muted">Sin registros aún</span>
           </div>
@@ -657,6 +658,28 @@ async function cargarBio() {
 }
 
 // Marcaciones que ha hecho en el biométrico (Hikvision / CSV del lector)
+// Último registro y estado, unificados: lo más reciente entre la app y el biométrico
+const unificado = computed(() => {
+  const cand = []
+  if (asistencia.ultima_fecha) {
+    cand.push({
+      ts: String(asistencia.ultima_fecha).slice(0, 10) + ' ' + String(asistencia.ultima_hora || '00:00:00').slice(0, 8),
+      tipo: asistencia.ultimo_tipo, origen: 'app', estado: asistencia.estado,
+    })
+  }
+  const j = bioMarc.cargado ? bioMarc.jornadas[0] : null
+  if (j) {
+    const sal = !!j.salida
+    cand.push({
+      ts: sal ? j.salida : j.entrada, tipo: sal ? 'Salida' : 'Entrada', origen: 'biometrico',
+      estado: (!sal && j.estado === 'en_turno') ? 'dentro' : 'fuera',
+    })
+  }
+  if (!cand.length) return null
+  return cand.sort((a, b) => (a.ts < b.ts ? 1 : -1))[0]
+})
+const estadoUni = computed(() => unificado.value ? unificado.value.estado : asistencia.estado)
+
 const bioMarc = reactive({ cargado: false, hoy: 0, total: 0, ultimas: [], jornadas: [], turno: null, duracion: null })
 async function cargarBioMarc() {
   if (!auth.esAdmin || !empleado.value) return
@@ -1495,6 +1518,8 @@ select option { background: var(--bg1); }
 .hoy-count { font-weight: 500; color: var(--tx2); }
 .hoy-vacio { font-size: 12px; color: var(--tx2); padding: 6px 0; }
 .bio-box { margin-top: 16px; }
+.origen-tag { margin-left: 8px; font-size: 10px; font-weight: 700; letter-spacing: .5px; border-radius: 6px; padding: 1px 7px; vertical-align: middle; border: 0.5px solid var(--bdr2); color: var(--tx2); background: var(--bg3); }
+.origen-tag.biometrico { color: var(--acc); background: var(--acc-dim); border-color: var(--acc); }
 .fuente-hdr { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--tx1, var(--tx0)); margin: 16px 0 8px; }
 .fuente-tag { font-size: 10px; font-weight: 700; letter-spacing: .5px; color: var(--tx2); background: var(--bg3); border: 0.5px solid var(--bdr2); border-radius: 6px; padding: 1px 7px; }
 .hoy-row { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 0.5px solid var(--bdr2); font-size: 13px; }
