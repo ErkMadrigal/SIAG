@@ -36,6 +36,7 @@ onMounted(cargar)
         <p class="view-sub">Importa el CSV del lector. Solo se registran los empleados que ya tienen su <b>ID biométrico</b> asignado en su ficha; los demás números se ignoran.</p>
       </div>
       <div class="acc">
+        <button class="btn-sm" @click="router.push('/biometricos-asistencia')"><i class="ti ti-fingerprint"></i> Asistencia unificada</button>
         <button class="btn-sm" @click="router.push('/biometricos-equipos')"><i class="ti ti-device-desktop-analytics"></i> Equipos biométricos</button>
         <button class="btn-sm" @click="router.push('/biometricos-marcaciones')"><i class="ti ti-list-details"></i> Marcaciones</button>
       </div>

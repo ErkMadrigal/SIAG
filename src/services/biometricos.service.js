@@ -13,6 +13,10 @@ export const biometricosService = {
     const { data } = await api.put(`/biometricos/equipos/${id}`, body)
     return data
   },
+  async asistencia(params) {
+    const { data } = await api.get('/biometricos/asistencia', { params, timeout: 60000 })
+    return data // { data, resumen, truncado }
+  },
   async marcaciones(params) {
     const { data } = await api.get('/biometricos/marcaciones', { params, timeout: 60000 })
     return data // { data, truncado }

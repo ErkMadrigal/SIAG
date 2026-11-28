@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { biometricosService as svc } from '@/services/biometricos.service'
 
@@ -57,6 +57,25 @@ async function exportar() {
   XLSX.writeFile(wb, `biometrico_marcaciones_${desde.value}_${hasta.value}.xlsx`)
 }
 
+// En vivo: vuelve a consultar cada 30 segundos (sin parpadeo de carga)
+const enVivo = ref(false)
+let timer = null
+async function refrescar() {
+  if (cargando.value) return
+  try {
+    const r = await svc.marcaciones({
+      desde: desde.value, hasta: hasta.value, q: q.value,
+      id_equipo: idEquipo.value || undefined, sin_asignar: sinAsignar.value ? 1 : undefined,
+    })
+    filas.value = r.data || []; truncado.value = !!r.truncado
+  } catch { /* se reintenta en el siguiente ciclo */ }
+}
+watch(enVivo, v => {
+  clearInterval(timer); timer = null
+  if (v) { hasta.value = hoy; refrescar(); timer = setInterval(refrescar, 30000) }
+})
+onUnmounted(() => clearInterval(timer))
+
 onMounted(async () => {
   try { equipos.value = await svc.equipos() } catch { /* sin migración */ }
   consultar()
@@ -71,6 +90,8 @@ onMounted(async () => {
         <p class="view-sub">Quién marcó en los equipos Hikvision. Las filas en ámbar son personas del equipo cuyo número aún no está asignado como <b>ID biométrico</b> en SIAG.</p>
       </div>
       <div class="acc">
+        <label class="vivo" :class="{ on: enVivo }"><input type="checkbox" v-model="enVivo" /><span class="punto"></span> En vivo</label>
+        <button class="btn-sm" @click="router.push('/biometricos-asistencia')"><i class="ti ti-fingerprint"></i> Asistencia unificada</button>
         <button class="btn-sm" @click="router.push('/biometricos-equipos')"><i class="ti ti-device-desktop-analytics"></i> Equipos</button>
         <button class="btn-sm" @click="exportar" :disabled="!filas.length"><i class="ti ti-file-spreadsheet"></i> Exportar Excel</button>
       </div>
@@ -146,7 +167,10 @@ onMounted(async () => {
 .view-header { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
 .view-title { font-size: 20px; font-weight: 600; color: var(--tx0); margin: 0; }
 .view-sub { font-size: 12px; color: var(--tx2); margin: 4px 0 0; max-width: 640px; line-height: 1.5; } .view-sub b { color: var(--tx1); }
-.acc { display: flex; gap: 8px; flex-wrap: wrap; }
+.acc { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.vivo { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--tx2); cursor: pointer; padding: 6px 12px; border-radius: 20px; border: 0.5px solid var(--bdr2); background: var(--bg1); }
+.vivo input { display: none; } .vivo.on { color: var(--grn); border-color: var(--grn); background: var(--grn-dim); }
+.punto { width: 8px; height: 8px; border-radius: 50%; background: var(--tx3); } .vivo.on .punto { background: var(--grn); animation: pulse 1.2s ease-in-out infinite; }
 .sec { background: var(--bg1); border: 0.5px solid var(--bdr); border-radius: 12px; overflow: hidden; }
 .filtros { padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow: visible; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }

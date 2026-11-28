@@ -64,6 +64,7 @@ onMounted(cargar)
         <p class="view-sub">Los equipos Hikvision se registran solos con su primera marcación. Aquí les pones nombre y ubicación, o los das de alta a mano.</p>
       </div>
       <div class="acc">
+        <button class="btn-sm" @click="router.push('/biometricos-asistencia')"><i class="ti ti-fingerprint"></i> Asistencia unificada</button>
         <button class="btn-sm" @click="router.push('/biometricos-marcaciones')"><i class="ti ti-list-details"></i> Ver marcaciones</button>
         <button class="btn-sm" @click="cargar" :disabled="cargando"><i class="ti ti-refresh" :class="{ girar: cargando }"></i> Actualizar</button>
         <button class="btn" @click="nuevo"><i class="ti ti-plus"></i> Nuevo equipo</button>
