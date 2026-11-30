@@ -13,10 +13,10 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="btn-sm" @click="limpiarForm">
+        <button class="btn-sm" :disabled="bloqueado" @click="limpiarForm">
           <i class="ti ti-eraser" aria-hidden="true"></i> Limpiar
         </button>
-        <button class="btn-primary-lg" :disabled="submitting" @click="handleSubmit">
+        <button class="btn-primary-lg" :disabled="submitting || bloqueado" :title="bloqueado ? 'Altas deshabilitadas' : ''" @click="handleSubmit">
           <i class="ti ti-loader-2 spin" v-if="submitting" aria-hidden="true"></i>
           <i class="ti ti-check" v-else aria-hidden="true"></i>
           {{ submitting ? 'Guardando...' : 'Guardar empleado' }}
@@ -24,8 +24,13 @@
       </div>
     </div>
 
+    <div v-if="bloqueado" class="alert-error" style="display:flex;gap:8px;align-items:center">
+      <i class="ti ti-lock" aria-hidden="true"></i>
+      <span>El alta manual de empleados está deshabilitada. Las altas llegan desde la plataforma de Grupo SS. Solo se pueden dar de alta colaboradores (usuarios del sistema).</span>
+    </div>
+
     <!-- Banner draft -->
-    <div v-if="hasDraft" class="draft-banner">
+    <div v-if="hasDraft && !bloqueado" class="draft-banner">
       <i class="ti ti-device-floppy" aria-hidden="true"></i>
       <span>Borrador guardado el <strong>{{ draftDate }}</strong></span>
       <button class="draft-clear" @click="limpiarForm">
@@ -45,6 +50,7 @@
       {{ successMsg }}
     </div>
 
+    <fieldset :disabled="bloqueado" class="lock-fs" :class="{ bloqueado }">
     <div class="form-grid">
 
       <!-- SECCIÓN: Datos personales -->
@@ -268,6 +274,7 @@
       </div>
 
     </div>
+    </fieldset>
   </div>
 </template>
 
@@ -278,6 +285,9 @@ import { useRouter } from 'vue-router'
 import { useUiStore } from '@/stores/ui.js'
 import { empleadosService } from '@/services/empleados.service.js'
 import { catalogosService } from '@/services/catalogos.service.js'
+
+import { ALTA_EMPLEADOS_BLOQUEADA } from '@/config/flags.js'
+const bloqueado = ALTA_EMPLEADOS_BLOQUEADA
 
 const router = useRouter()
 const ui     = useUiStore()
@@ -494,6 +504,7 @@ function validate() {
 }
 
 async function handleSubmit() {
+  if (bloqueado) return   // alta manual deshabilitada
   errorMsg.value   = ''
   successMsg.value = ''
 
@@ -548,6 +559,9 @@ function limpiarForm() {
 </script>
 
 <style scoped>
+.lock-fs { border: 0; padding: 0; margin: 0; min-width: 0; }
+.lock-fs.bloqueado { opacity: .55; pointer-events: none; user-select: none; }
+button:disabled { cursor: not-allowed; opacity: .55; }
 .hint-opt { color: var(--text-muted, #7c869b); font-size: 11px; font-weight: 400; }
 :where(.ss-root) { width: 100%; }
 .nuevo-emp { display: flex; flex-direction: column; gap: 14px; }

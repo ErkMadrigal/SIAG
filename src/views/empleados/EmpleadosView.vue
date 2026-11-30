@@ -11,7 +11,7 @@
         <button class="btn-sm" @click="exportar">
           <i class="ti ti-download" aria-hidden="true"></i> Exportar
         </button>
-        <button v-if="can('empleados', 'crear')" class="btn-primary-lg" @click="router.push('/empleados/nuevo')">
+        <button v-if="can('empleados', 'crear')" class="btn-primary-lg" :disabled="ALTA_BLOQ" :title="ALTA_BLOQ ? 'Altas deshabilitadas: llegan desde Grupo SS' : ''" @click="!ALTA_BLOQ && router.push('/empleados/nuevo')">
           <i class="ti ti-plus" aria-hidden="true"></i> Nuevo empleado
         </button>
       </div>
@@ -268,6 +268,7 @@
 </template>
 
 <script setup>
+import { ALTA_EMPLEADOS_BLOQUEADA as ALTA_BLOQ } from '@/config/flags.js'
 import SearchSelect from '@/components/ui/SearchSelect.vue'
 import { usePermisos } from '@/composables/usePermisos.js'
 import { ref, computed, onMounted } from 'vue'

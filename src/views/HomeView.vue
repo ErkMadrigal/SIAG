@@ -89,7 +89,7 @@
         </div>
 
         <!-- Card Empleados -->
-        <div class="quick-card" @click="router.push('/empleados/nuevo')" role="button" tabindex="0" @keyup.enter="router.push('/empleados/nuevo')">
+        <div class="quick-card" :style="ALTA_BLOQ ? 'opacity:.5;cursor:not-allowed' : ''" :title="ALTA_BLOQ ? 'Altas deshabilitadas: llegan desde Grupo SS' : ''" @click="!ALTA_BLOQ && router.push('/empleados/nuevo')" role="button" tabindex="0" @keyup.enter="!ALTA_BLOQ && router.push('/empleados/nuevo')">
           <div class="qc-icon-wrap green">
             <i class="ti ti-user-plus" aria-hidden="true"></i>
           </div>
@@ -124,7 +124,7 @@
           <button class="btn-sm" @click="router.push('/empleados')">
             <i class="ti ti-external-link" aria-hidden="true"></i> Ver todos
           </button>
-          <button class="btn-sm btn-primary" @click="router.push('/empleados/nuevo')">
+          <button class="btn-sm btn-primary" :disabled="ALTA_BLOQ" @click="!ALTA_BLOQ && router.push('/empleados/nuevo')">
             <i class="ti ti-plus" aria-hidden="true"></i> Nuevo
           </button>
         </div>
@@ -192,6 +192,7 @@
 </template>
 
 <script setup>
+import { ALTA_EMPLEADOS_BLOQUEADA as ALTA_BLOQ } from '@/config/flags.js'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUiStore } from '@/stores/ui.js'
