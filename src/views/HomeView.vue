@@ -88,14 +88,14 @@
           <i class="ti ti-arrow-right qc-arrow" aria-hidden="true"></i>
         </div>
 
-        <!-- Card Empleados -->
-        <div class="quick-card" :style="ALTA_BLOQ ? 'opacity:.5;cursor:not-allowed' : ''" :title="ALTA_BLOQ ? 'Altas deshabilitadas: llegan desde Grupo SS' : ''" @click="!ALTA_BLOQ && router.push('/empleados/nuevo')" role="button" tabindex="0" @keyup.enter="!ALTA_BLOQ && router.push('/empleados/nuevo')">
+        <!-- Card Altas Grupo SS (las altas ya no son manuales) -->
+        <div class="quick-card" @click="router.push('/webhooks')" role="button" tabindex="0" @keyup.enter="router.push('/webhooks')">
           <div class="qc-icon-wrap green">
-            <i class="ti ti-user-plus" aria-hidden="true"></i>
+            <i class="ti ti-webhook" aria-hidden="true"></i>
           </div>
           <div class="qc-body">
-            <div class="qc-title">Nuevo empleado</div>
-            <div class="qc-sub">Registrar alta en el sistema</div>
+            <div class="qc-title">Altas Grupo SS</div>
+            <div class="qc-sub">Empleados que llegan por webhook</div>
           </div>
           <i class="ti ti-arrow-right qc-arrow" aria-hidden="true"></i>
         </div>
@@ -124,9 +124,6 @@
           <button class="btn-sm" @click="router.push('/empleados')">
             <i class="ti ti-external-link" aria-hidden="true"></i> Ver todos
           </button>
-          <button class="btn-sm btn-primary" :disabled="ALTA_BLOQ" @click="!ALTA_BLOQ && router.push('/empleados/nuevo')">
-            <i class="ti ti-plus" aria-hidden="true"></i> Nuevo
-          </button>
         </div>
       </div>
 
@@ -139,8 +136,7 @@
           <thead>
             <tr>
               <th style="width:220px">Empleado</th>
-              <th style="width:150px">Puesto</th>
-              <th style="width:110px">Ingreso</th>
+              <th style="width:110px">Alta</th>
               <th style="width:120px">Estatus</th>
               <th style="width:80px;text-align:right">Acciones</th>
             </tr>
@@ -162,7 +158,6 @@
                   </div>
                 </div>
               </td>
-              <td style="color:var(--tx1)">{{ emp.puesto || '—' }}</td>
               <td style="color:var(--tx2)">{{ formatDate(emp.fecha_ingreso) }}</td>
               <td><StatusPill :status="emp.estatus || 'activo'" /></td>
               <td>
@@ -192,7 +187,6 @@
 </template>
 
 <script setup>
-import { ALTA_EMPLEADOS_BLOQUEADA as ALTA_BLOQ } from '@/config/flags.js'
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUiStore } from '@/stores/ui.js'
@@ -288,7 +282,7 @@ async function fetchEmpleados() {
     empleadosData.value = lista.map((e, i) => ({
       ...e,
       initials: getInitials(e.nombre_completo || e.nombre || ''),
-      fecha_ingreso: e.fecha_efectiva || e.fecha_ingreso || null,
+      fecha_ingreso: e.created_at || null,
       estatus: e.estatus === '1' || e.estatus === 1 ? 'activo' : 'baja',
       ...AVATAR_COLORS[i % AVATAR_COLORS.length],
     }))

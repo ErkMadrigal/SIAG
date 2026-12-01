@@ -1,41 +1,53 @@
 <template>
   <div class="detalle-emp" v-if="empleado">
 
-    <!-- Header perfil -->
-    <div class="perfil-header">
-      <button class="btn-back" @click="router.back()">
-        <i class="ti ti-arrow-left" aria-hidden="true"></i>
-      </button>
+    <!-- Credencial -->
+    <div class="credencial">
+      <div class="cred-band"></div>
+      <div class="cred-body">
+        <button class="btn-back cred-back" @click="router.back()"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
 
-      <div class="perfil-av-wrap">
-        <img v-if="empleado.fotos" :src="empleado.fotos" class="perfil-foto foto-click" title="Ver foto" @click="showFotoModal = true" />
-        <div v-else class="perfil-av" :style="{ background: avatarBg, color: avatarColor }">
-          {{ initials }}
+        <div class="cred-foto-col">
+          <div class="cred-foto" :class="mapEstatus(empleado.estatus)">
+            <img v-if="fotoPreview || empleado.fotos" :src="fotoPreview || empleado.fotos" class="foto-click" title="Ver foto" @click="showFotoModal = true" />
+            <div v-else class="cred-ini" :style="{ background: avatarBg, color: avatarColor }">{{ initials }}</div>
+          </div>
+          <input ref="fotoInputRef" type="file" accept="image/jpeg,image/png" style="display:none" @change="onFotoChange" />
+          <template v-if="can('empleados', 'actualizar')">
+            <button v-if="!fotoFile" class="btn-sm cred-btn" @click="fotoInputRef?.click()"><i class="ti ti-camera"></i> Cambiar foto</button>
+            <div v-else class="cred-foto-acts">
+              <button class="btn-primary-lg cred-btn" :disabled="saving" @click="guardarFoto">
+                <i class="ti ti-loader-2 spin" v-if="saving"></i><i class="ti ti-check" v-else></i> Guardar
+              </button>
+              <button class="btn-sm cred-btn" :disabled="saving" @click="fotoFile = null; fotoPreview = null">Cancelar</button>
+            </div>
+            <span class="cred-hint">JPG o PNG</span>
+          </template>
         </div>
-        <span class="perfil-status" :class="mapEstatus(empleado.estatus)"></span>
-      </div>
 
-      <div class="perfil-info">
-        <h1 class="perfil-nombre">{{ empleado.nombreCompleto }}</h1>
-        <p class="perfil-puesto">{{ empleado.puesto || '—' }}</p>
-        <div class="perfil-badges">
-          <span class="badge-no">Nº {{ String(empleado.id).padStart(6,'0') }}</span>
-          <StatusPill :status="mapEstatus(empleado.estatus)" />
-          <span class="badge-dato" v-if="empleado.curp">CURP: {{ empleado.curp }}</span>
-          <span class="badge-dato" v-if="empleado.rfc">RFC: {{ empleado.rfc }}</span>
-          <span class="badge-dato" v-if="empleado.nss">NSS: {{ empleado.nss }}</span>
-          <span class="badge-dato" v-if="empleado.ubicacion_principal">
-            <i class="ti ti-map-pin" style="font-size:11px"></i>
-            {{ empleado.ubicacion_principal }}
-          </span>
+        <div class="cred-info">
+          <div class="cred-top">
+            <span class="cred-no">Nº {{ String(empleado.id).padStart(6,'0') }}</span>
+            <StatusPill :status="mapEstatus(empleado.estatus)" />
+          </div>
+          <h1 class="cred-nombre">{{ empleado.nombreCompleto }}</h1>
+
+          <div class="cred-grid">
+            <div class="cred-f"><span><i class="ti ti-id"></i> CURP</span><b class="mono">{{ empleado.curp || '—' }}</b></div>
+            <div class="cred-f"><span><i class="ti ti-clock-hour-4"></i> Turno</span><b>{{ empleado.turno_nombre || '—' }}</b></div>
+            <div class="cred-f"><span><i class="ti ti-map-pin"></i> Ubicación</span><b>{{ empleado.ubicacion_principal || 'Sin asignar' }}</b></div>
+            <div class="cred-f"><span><i class="ti ti-calendar-plus"></i> Alta</span><b>{{ empleado.created_at ? formatFecha(String(empleado.created_at).slice(0, 10)) : '—' }}</b></div>
+            <div class="cred-f"><span><i class="ti ti-fingerprint"></i> Biométrico</span><b :class="empleado.acceso_biometrico == 1 ? 'ok' : 'no'">{{ empleado.acceso_biometrico == 1 ? 'Con acceso' : 'Sin acceso' }}</b></div>
+            <div class="cred-f"><span><i class="ti ti-face-id"></i> Rostro</span><b :class="empleado.rostro_enrolado == 1 ? 'ok' : 'no'">{{ empleado.rostro_enrolado == 1 ? 'Enrolado' : 'No enrolado' }}</b></div>
+          </div>
         </div>
-      </div>
 
-      <button v-if="can('incidencias', 'leer')" class="btn-incidencias" @click="abrirIncidencias">
-        <i class="ti ti-alert-triangle"></i>
-        Incidencias
-        <span v-if="incidenciasPendientes" class="inc-count">{{ incidenciasPendientes }}</span>
-      </button>
+        <button v-if="can('incidencias', 'leer')" class="btn-incidencias cred-inc" @click="abrirIncidencias">
+          <i class="ti ti-alert-triangle"></i>
+          Incidencias
+          <span v-if="incidenciasPendientes" class="inc-count">{{ incidenciasPendientes }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- Alertas -->
@@ -152,223 +164,8 @@
       </div>
     </div>
 
-    <div v-if="BLOQ" class="alert-error" style="display:flex;gap:8px;align-items:center"><i class="ti ti-lock"></i><span>La edición y las bajas de empleados están deshabilitadas. Los datos se administran desde la plataforma de Grupo SS.</span></div>
+    <div v-if="BLOQ" class="alert-error" style="display:flex;gap:8px;align-items:center"><i class="ti ti-lock"></i><span>Los datos del empleado se administran desde la plataforma de Grupo SS (aquí solo consulta).</span></div>
 
-    <!-- Tabs -->
-    <div class="tabs-bar">
-      <button
-        v-for="tab in tabsVisibles"
-        :key="tab.key"
-        class="tab-btn"
-        :class="{ active: activeTab === tab.key }"
-        @click="activeTab = tab.key"
-        v-show="tab.key !== 'reactivar' || empleado.estatus === 0"
-      >
-        <i :class="['ti', tab.icon]" aria-hidden="true"></i>
-        {{ tab.label }}
-      </button>
-    </div>
-
-    <!-- TAB: Personal -->
-    <div v-if="activeTab === 'personal'" class="sec">
-      <div class="sec-hdr"><i class="ti ti-user"></i> Datos personales</div>
-      <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
-        <div class="field-grid">
-          <div class="field"><label>Nombre(s) <span class="req">*</span></label>
-            <input v-model="personal.nombre" @input="toUpper(personal,'nombre')" /></div>
-          <div class="field"><label>Apellido paterno <span class="req">*</span></label>
-            <input v-model="personal.paterno" @input="toUpper(personal,'paterno')" /></div>
-          <div class="field"><label>Apellido materno <span class="req">*</span></label>
-            <input v-model="personal.materno" @input="toUpper(personal,'materno')" /></div>
-          <div class="field"><label>CURP</label>
-            <input v-model="personal.curp" maxlength="18" @input="toUpper(personal,'curp')" /></div>
-          <div class="field"><label>RFC</label>
-            <input v-model="personal.rfc" maxlength="13" @input="toUpper(personal,'rfc')" /></div>
-          <div class="field"><label>NSS</label>
-            <input v-model="personal.nss" maxlength="11" /></div>
-          <div class="field"><label>Código postal fiscal</label>
-            <input v-model="personal.cp" maxlength="6" /></div>
-          <div class="field"><label>Alergias</label>
-            <input v-model="personal.alergias" @input="toUpper(personal,'alergias')" /></div>
-          <div class="field"><label>Escolaridad</label>
-            <SearchSelect v-model="personal.escolaridad" :disabled="loadingCats">
-              <option value="">Seleccione</option>
-              <option v-for="c in cats.escolaridad" :key="c.id" :value="c.id">{{ c.valor }}</option>
-            </SearchSelect></div>
-          <div class="field"><label>Tipo de sangre</label>
-            <SearchSelect v-model="personal.tipoSangre" :disabled="loadingCats">
-              <option value="">Seleccione</option>
-              <option v-for="c in cats.tipoSangre" :key="c.id" :value="c.id">{{ c.valor }}</option>
-            </SearchSelect></div>
-          <div class="field"><label>Nombre emergencia</label>
-            <input v-model="personal.nombreEmergencia" @input="toUpper(personal,'nombreEmergencia')" /></div>
-          <div class="field"><label>Teléfono emergencia</label>
-            <input v-model="personal.telefonoEmergencia" maxlength="10" /></div>
-          <div class="field"><label>Parentesco</label>
-            <SearchSelect v-model="personal.parentesco" :disabled="loadingCats">
-              <option value="">Seleccione</option>
-              <option v-for="c in cats.parentesco" :key="c.id" :value="c.id">{{ c.valor }}</option>
-            </SearchSelect></div>
-        </div>
-        <div class="sec-footer">
-          <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving || BLOQ" @click="guardarPersonal" :title="BLOQ ? 'Edición deshabilitada' : ''">
-            <i class="ti ti-loader-2 spin" v-if="saving"></i>
-            <i class="ti ti-check" v-else></i>
-            {{ saving ? 'Guardando...' : 'Guardar cambios' }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB: Trabajo -->
-    <div v-if="activeTab === 'trabajo'" class="sec">
-      <div class="sec-hdr"><i class="ti ti-briefcase"></i> Datos laborales</div>
-      <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
-        <div class="field-grid">
-          
-          <div class="field field-full" v-if="!esOperador">
-            <label>Modo de sueldo</label>
-            <div class="modo-sueldo-toggle">
-              <button type="button" :class="{ active: trabajo.modo_sueldo === 'tabulador' }" @click="trabajo.modo_sueldo = 'tabulador'">
-                <i class="ti ti-table"></i> Por tabulador (puesto/zona)
-              </button>
-              <button type="button" :class="{ active: trabajo.modo_sueldo === 'salario' }" @click="trabajo.modo_sueldo = 'salario'">
-                <i class="ti ti-coin"></i> Sueldo fijo mensual
-              </button>
-            </div>
-          </div>
-          <div class="field" v-if="!esOperador && trabajo.modo_sueldo === 'salario'">
-            <label>Salario mensual</label>
-            <input type="number" v-model.number="trabajo.salario_mensual" step="0.01" placeholder="0.00" />
-          </div>
-
-
-          <div class="field"><label>Turno</label>
-            <SearchSelect v-model="trabajo.turno" :disabled="loadingCats">
-              <option value="">Seleccione</option>
-              <option v-for="c in cats.turno" :key="c.id" :value="c.id">{{ c.valor }}</option>
-            </SearchSelect></div>
-          <div class="field"><label>Puesto</label>
-            <SearchSelect v-model="trabajo.puesto" :disabled="loadingCats">
-              <option value="">Seleccione</option>
-              <option v-for="c in cats.puesto" :key="c.id" :value="c.id">{{ c.valor }}</option>
-            </SearchSelect></div>
-          <div class="field"><label>Periodicidad</label>
-            <SearchSelect v-model="trabajo.periodicidad" :disabled="loadingCats">
-              <option value="">Seleccione</option>
-              <option v-for="c in cats.periodicidad" :key="c.id" :value="c.id">{{ c.valor }}</option>
-            </SearchSelect></div>
-          <div class="field"><label>Fecha de inicio</label>
-            <input type="date" v-model="trabajo.fecha_efectiva" /></div>
-        </div>
-        <div class="sec-footer">
-          <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving || BLOQ" @click="guardarTrabajo">
-            <i class="ti ti-loader-2 spin" v-if="saving"></i>
-            <i class="ti ti-check" v-else></i>
-            {{ saving ? 'Guardando...' : 'Guardar cambios' }}
-          </button>
-        </div>
-      </div>
-    </div>
-
-   <!-- TAB: Banco -->
-  <div v-if="activeTab === 'banco'" class="sec">
-    <div class="sec-hdr"><i class="ti ti-credit-card"></i> Datos bancarios</div>
-    <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
-      <div class="field-grid">
-        <div class="field field-full">
-          <label>
-            CLABE interbancaria
-            <span v-if="!puedeEditarClabe" class="badge-lock" title="Solo administradores pueden editar este campo">
-              <i class="ti ti-lock"></i> Solo Admin
-            </span>
-          </label>
-          <input
-            v-model="banco.interbancaria"
-            maxlength="23"
-            placeholder="0000-0000-0000-0000-00"
-            :disabled="!puedeEditarClabe"
-            :style="!puedeEditarClabe ? 'opacity:.6; cursor:not-allowed;' : ''"
-            @input="onClabeInput"
-            @blur="onClabeBlur"
-          />
-        </div>
-        <div class="field"><label>Institución bancaria</label>
-          <input v-model="banco.institucionBancaria" readonly style="opacity:.7" /></div>
-        <div class="field"><label>Código banco</label>
-          <input v-model="banco.bancoId" readonly style="opacity:.7" /></div>
-      </div>
-
-      <ExpedienteBanco
-        :id-empleado="route.params.id"
-        :nombre-empleado="empleado.nombreCompleto"
-        @usar-clabe="usarClabeExtraida"
-      />
-
-      <div class="sec-footer">
-        <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving || BLOQ" @click="guardarBanco">
-          <i class="ti ti-loader-2 spin" v-if="saving"></i>
-          <i class="ti ti-check" v-else></i>
-          {{ saving ? 'Guardando...' : 'Guardar cambios' }}
-        </button>
-      </div>
-    </div>
-  </div>
-
-    <!-- TAB: Foto -->
-    <div v-if="activeTab === 'foto'" class="sec">
-      <div class="sec-hdr"><i class="ti ti-camera"></i> Foto del empleado</div>
-      <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
-        <div class="foto-wrap">
-          <div class="foto-preview" @click="fotoInputRef?.click()">
-            <img v-if="fotoPreview || empleado.fotos" :src="fotoPreview || empleado.fotos" />
-            <div v-else class="foto-placeholder">
-              <i class="ti ti-user-circle"></i>
-              <span>Sin foto</span>
-            </div>
-          </div>
-          <div class="foto-actions">
-            <button class="btn-sm" @click="fotoInputRef?.click()">
-              <i class="ti ti-upload"></i> Subir foto
-            </button>
-            <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="!fotoFile || saving || BLOQ" @click="guardarFoto">
-              <i class="ti ti-loader-2 spin" v-if="saving"></i>
-              <i class="ti ti-check" v-else></i>
-              {{ saving ? 'Subiendo...' : 'Guardar foto' }}
-            </button>
-            <p class="foto-hint">JPG, PNG — máx 2MB</p>
-          </div>
-          <input ref="fotoInputRef" type="file" accept="image/*" style="display:none" @change="onFotoChange" />
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB: Reactivar (solo si estatus === 0) -->
-    <div v-if="activeTab === 'reactivar' && empleado.estatus === 0" class="sec">
-      <div class="sec-hdr"><i class="ti ti-user-check"></i> Reactivar empleado</div>
-      <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
-        <div class="reactivar-grid">
-          <div class="reactivar-card" @click="!BLOQ && bajaAccion('reactivacion')">
-            <div class="reactivar-icon green"><i class="ti ti-user-check"></i></div>
-            <h3>Reactivación</h3>
-            <p>Cancela la baja y activa nuevamente al empleado con sus mismos datos.</p>
-            <button class="btn-primary-lg" :disabled="saving">
-              <i class="ti ti-loader-2 spin" v-if="saving"></i>
-              Reactivar
-            </button>
-          </div>
-          <div class="reactivar-card" @click="!BLOQ && bajaAccion('reingreso')">
-            <div class="reactivar-icon blue"><i class="ti ti-door-enter"></i></div>
-            <h3>Reingreso</h3>
-            <p>Registra al empleado como reingreso activo (estatus = 1) sin cancelar la baja anterior.</p>
-            <button class="btn-sm" :disabled="saving">
-              <i class="ti ti-loader-2 spin" v-if="saving"></i>
-              Registrar reingreso
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
 
   </div>
 
@@ -641,7 +438,7 @@ const loading    = ref(true)
 const saving     = ref(false)
 const loadingCats = ref(true)
 const empleado   = ref(null)
-const activeTab  = ref('personal')
+const activeTab  = ref(BLOQ ? '' : 'personal')
 const successMsg = ref('')
 const errorMsg   = ref('')
 const fotoPreview = ref(null)
@@ -841,6 +638,7 @@ const AVATAR_COLORS = [
 // El Banco queda para nivel 2 o superior.
 const esOperador = computed(() => (auth.user?.nivel ?? auth.user?.rol_nivel) > 2)
 const tabsVisibles = computed(() => {
+  if (BLOQ) return []   // edición/baja deshabilitadas: sin pestañas de datos, solo asistencia y resumen
   const nivel = auth.user?.nivel ?? auth.user?.rol_nivel
   return nivel > 2 ? tabs.filter(t => ['personal', 'trabajo', 'foto'].includes(t.key)) : tabs
 })
@@ -1532,4 +1330,29 @@ select option { background: var(--bg1); }
 .hoy-ub { flex: 1; min-width: 0; color: var(--tx1, var(--tx0)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hoy-mas { margin-top: 6px; background: none; border: none; padding: 4px 0; color: var(--acc); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .hoy-mas:hover { text-decoration: underline; }
+/* ── Credencial ── */
+.credencial { background: var(--bg1); border: 0.5px solid var(--bdr); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+.cred-band { height: 64px; background: linear-gradient(120deg, var(--acc), #7c5cff 60%, #22c97a); }
+.cred-body { position: relative; display: flex; gap: 24px; padding: 0 24px 22px; flex-wrap: wrap; align-items: flex-start; }
+.cred-back { position: absolute; top: -52px; left: 20px; background: rgba(0,0,0,.25); color: #fff; border-color: transparent; }
+.cred-foto-col { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: -34px; width: 150px; }
+.cred-foto { width: 150px; height: 180px; border-radius: 14px; overflow: hidden; border: 4px solid var(--bg1); box-shadow: 0 4px 16px rgba(0,0,0,.3); background: var(--bg2); }
+.cred-foto.baja { filter: grayscale(.9); }
+.cred-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cred-ini { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 600; }
+.cred-btn { width: 100%; justify-content: center; }
+.cred-foto-acts { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.cred-hint { font-size: 10px; color: var(--tx3); }
+.cred-info { flex: 1; min-width: 260px; padding-top: 14px; }
+.cred-top { display: flex; align-items: center; gap: 10px; }
+.cred-no { font-family: monospace; font-size: 12px; color: var(--tx2); background: var(--bg2); padding: 3px 10px; border-radius: 20px; border: 0.5px solid var(--bdr); }
+.cred-nombre { font-size: 24px; font-weight: 700; color: var(--tx0); margin: 8px 0 16px; letter-spacing: -.3px; }
+.cred-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.cred-f { background: var(--bg2); border: 0.5px solid var(--bdr); border-radius: 10px; padding: 9px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cred-f span { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--tx2); display: flex; align-items: center; gap: 5px; }
+.cred-f b { font-size: 13px; font-weight: 600; color: var(--tx0); overflow-wrap: anywhere; }
+.cred-f b.mono { font-family: monospace; font-size: 12px; }
+.cred-f b.ok { color: var(--grn); }
+.cred-f b.no { color: var(--red); }
+.cred-inc { margin-top: 14px; }
 </style>

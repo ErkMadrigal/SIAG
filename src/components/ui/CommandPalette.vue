@@ -86,6 +86,7 @@ import { useRouter } from 'vue-router'
 import { useUiStore } from '@/stores/ui.js'
 import { useAuthStore } from '@/stores/auth.js'
 import { VISTAS_MAP } from '@/router/index.js'
+import { VISTAS_OCULTAS } from '@/config/flags.js'
 import { empleadosService } from '@/services/empleados.service.js'
 
 
@@ -122,7 +123,7 @@ const filteredMenu = computed(() => {
 
   return Object.entries(VISTAS_MAP)
     .filter(([key, val]) => {
-      if (!vistas.includes(key)) return false
+      if (!vistas.includes(key) || VISTAS_OCULTAS.includes(key)) return false
       return val.label.toLowerCase().includes(q) ||
              (val.section || '').toLowerCase().includes(q)
     })

@@ -16,18 +16,12 @@ export const VISTAS_MAP = {
   colaboradores: { path: '/colaboradores',   label: 'Colaborador',   icon: 'ti-star',              section: 'Empleados' },
   biometrico:    { path: '/biometrico',      label: 'Tomar asistencia',    icon: 'ti-fingerprint',       section: 'Asistencias' },
   registros:     { path: '/registros',       label: 'Registros',     icon: 'ti-clipboard-list',    section: 'Asistencias' },
-  prenomina:     { path: '/prenomina',       label: 'Pre-nómina',    icon: 'ti-chart-bar',         section: 'Reportes' },
-  cargar_nomina: { path: '/cargar-nomina', label: 'Cargar nómina', icon: 'ti-cloud-upload', section: 'Reportes' },
-  fatiga_buscador: { path: '/fatiga-buscador', label: 'Fatiga · Buscador', icon: 'ti-search', section: 'Reportes' },
 
 
-  nomina_workflow: { path: '/nominas', label: 'Nóminas', icon: 'ti-list-check', section: 'Reportes' },
 
-  altas_bajas:   { path: '/altas-bajas',     label: 'Altas y Bajas', icon: 'ti-arrows-up-down',    section: 'Reportes' },
   
   incidencias:   { path: '/incidencias',     label: 'Incidencias',   icon: 'ti-alert-triangle',    section: 'Reportes' },
   mapa_asistencias: { path: '/mapa-asistencias', label: 'Mapa de asistencias', icon: 'ti-map-pin', section: 'Asistencias' },
-  registro_rapido:  { path: '/registro-rapido',   label: 'Registro rápido',   icon: 'ti-wand', section: 'Sistema' },
   camaras:       { path: '/camaras',         label: 'Cámaras',       icon: 'ti-camera',            section: 'Cámaras' },
   mesa_ayuda:    { path: '/mesa-ayuda',      label: 'Mesa de ayuda', icon: 'ti-headset',           section: 'Mesa de ayuda' },
   paquetes:      { path: '/paquetes',        label: 'Paquetes',      icon: 'ti-package',           section: 'Sistema' },
@@ -40,7 +34,6 @@ export const VISTAS_MAP = {
   webhooks:      { path: '/webhooks',         label: 'Altas Grupo SS', icon: 'ti-webhook',          section: 'Empleados' },
   hospitales:    { path: '/hospitales',     label: 'Hospitales',    icon: 'ti-building-hospital', section: 'Administración' },
   catalogos:     { path: '/catalogos',       label: 'Catálogos',     icon: 'ti-list',              section: 'Administración' },
-  tabulador:     { path: '/tabulador',       label: 'Tabulador',     icon: 'ti-ruler-2',           section: 'Administración' },
   usuarios:      { path: '/usuarios',        label: 'Usuarios',      icon: 'ti-shield-lock',       section: 'Sistema' },
   configuracion: { path: '/configuracion',   label: 'Configuración', icon: 'ti-settings',          section: 'Sistema' },
   importaciones: { path: '/importaciones',   label: 'Importaciones', icon: 'ti-cloud-upload',      section: 'Sistema' },
@@ -82,7 +75,7 @@ const routes = [
       { path: '',                      name: 'home',              component: HomeView,                                                                   meta: { vista: 'home' } },
       { path: 'dashboard',             name: 'dashboard',         component: DashboardView,                                                              meta: { vista: 'dashboard' } },
       { path: 'empleados',             name: 'empleados',         component: EmpleadosView,                                                              meta: { vista: 'empleados' } },
-      { path: 'empleados/nuevo',       name: 'empleado-nuevo',    component: () => import('@/views/empleados/EmpleadoNuevo.vue'),                         meta: { noAutoRefresh: true, vista: 'empleados' } },
+      { path: 'empleados/nuevo',       redirect: '/empleados' },   // altas solo por webhook de Grupo SS
       { path: 'empleados/:id',         name: 'empleado-detalle',  component: EmpleadoDetalle,                                                            meta: { vista: 'empleados' } },
       { path: 'colaboradores',         name: 'colaboradores',     component: () => import('@/views/ColaboradoresView.vue'),                               meta: { vista: 'colaboradores' } },
       { path: 'biometrico',            name: 'biometrico',        component: () => import('@/views/BiometricoView.vue'),                                  meta: { noAutoRefresh: true, vista: 'biometrico' } },
@@ -94,7 +87,7 @@ const routes = [
       { path: 'altas-bajas',           name: 'altas-bajas',       component: () => import('@/views/AltasBajasView.vue'),                                  meta: { vista: 'altas_bajas' } },
       { path: 'incidencias',           name: 'incidencias',       component: () => import('@/views/IncidenciasView.vue'),                                  meta: { vista: 'incidencias' } },
       { path: 'mapa-asistencias',      name: 'mapa-asistencias',  component: () => import('@/views/MapaAsistenciasView.vue'),                             meta: { vista: 'mapa_asistencias' } },
-      { path: 'registro-rapido',       name: 'registro-rapido',   component: () => import('@/views/RegistroRapidoView.vue'),                              meta: { noAutoRefresh: true, vista: 'registro_rapido' } },
+      { path: 'registro-rapido',       redirect: '/empleados' },   // deshabilitado
       { path: 'camaras',               name: 'camaras',           component: () => import('@/views/camaras/CamarasView.vue'),                              meta: { vista: 'camaras' } },
       { path: 'paquetes',              name: 'paquetes',          component: () => import('@/views/PaquetesView.vue'),                                    meta: { vista: 'paquetes' } },
       { path: 'lector-biometrico',     name: 'lector-biometrico', component: () => import('@/views/LectorBiometricoView.vue'),                            meta: { noAutoRefresh: true, vista: 'lector_biometrico' } },

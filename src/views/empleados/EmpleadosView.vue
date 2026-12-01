@@ -11,8 +11,8 @@
         <button class="btn-sm" @click="exportar">
           <i class="ti ti-download" aria-hidden="true"></i> Exportar
         </button>
-        <button v-if="can('empleados', 'crear')" class="btn-primary-lg" :disabled="ALTA_BLOQ" :title="ALTA_BLOQ ? 'Altas deshabilitadas: llegan desde Grupo SS' : ''" @click="!ALTA_BLOQ && router.push('/empleados/nuevo')">
-          <i class="ti ti-plus" aria-hidden="true"></i> Nuevo empleado
+        <button class="btn-sm" @click="router.push('/webhooks')" title="Los empleados nuevos llegan desde Grupo SS">
+          <i class="ti ti-webhook" aria-hidden="true"></i> Altas Grupo SS
         </button>
       </div>
     </div>
@@ -87,12 +87,6 @@
             <option value="0">Bajas</option>
           </SearchSelect>
 
-          <!-- Filtro puesto -->
-          <SearchSelect class="sel" v-model="filtros.puesto" @change="fetchData(1)">
-            <option value="">Todos los puestos</option>
-            <option v-for="p in puestos" :key="p.id" :value="p.id">{{ p.valor }}</option>
-          </SearchSelect>
-
           <!-- Filtro biométrico -->
           <SearchSelect class="sel" v-model="filtros.biometrico" @change="fetchData(1)">
             <option value="">Acceso biométrico</option>
@@ -126,8 +120,7 @@
               <th style="width:60px">No.</th>
               <th style="width:200px">Empleado</th>
               <th style="width:130px">CURP</th>
-              <th style="width:110px">Fecha ingreso</th>
-              <th style="width:130px">Puesto</th>
+              <th style="width:110px">Fecha de alta</th>
               <th style="width:120px">
                 <div style="display:flex;align-items:center;gap:4px">
                   <i class="ti ti-map-pin" style="font-size:13px"></i>
@@ -161,8 +154,7 @@
                 </div>
               </td>
               <td class="mono">{{ emp.curp || '—' }}</td>
-              <td style="color:var(--tx2)">{{ formatDate(emp.fecha_efectiva) }}</td>
-              <td style="color:var(--tx1)">{{ emp.puesto || '—' }}</td>
+              <td style="color:var(--tx2)">{{ formatDate(emp.created_at) }}</td>
               <td style="color:var(--tx2);font-size:12px">
                 {{ emp.ubicacion_principal || '—' }}
               </td>
@@ -199,16 +191,6 @@
                   >
                     <i class="ti ti-eye"></i>
                   </button>
-                  <button
-                    v-if="can('empleados', 'eliminar') && emp.estatus !== 0"
-                    class="icon-btn"
-                    :disabled="ALTA_BLOQ"
-                    :style="ALTA_BLOQ ? 'opacity:.4;cursor:not-allowed' : ''"
-                    @click="!ALTA_BLOQ && abrirBaja(emp)"
-                    :title="ALTA_BLOQ ? 'Bajas deshabilitadas' : 'Dar de baja'"
-                  >
-                    <i class="ti ti-user-off"></i>
-                  </button>
                   <button v-if="can('incidencias', 'crear')"
                     class="icon-btn"
                     @click="abrirIncidencia(emp)"
@@ -220,7 +202,7 @@
               </td>
             </tr>
             <tr v-if="!empleados.length && !loading">
-              <td colspan="9" class="empty-row">
+              <td colspan="8" class="empty-row">
                 <i class="ti ti-users-off" style="font-size:24px;display:block;margin-bottom:8px;opacity:.4"></i>
                 No se encontraron empleados
               </td>
@@ -253,13 +235,6 @@
       </div>
     </div>
 
-    <ModalBaja
-      v-if="modalBaja && empSeleccionado"
-      :emp="empSeleccionado"
-      @close="modalBaja = false"
-      @done="(msg) => { modalBaja = false; fetchData(page) }"
-    />
-
     <ModalIncidencia
       v-if="modalIncidencia && empSeleccionado"
       :emp="empSeleccionado"
@@ -270,16 +245,13 @@
 </template>
 
 <script setup>
-import { ALTA_EMPLEADOS_BLOQUEADA as ALTA_BLOQ } from '@/config/flags.js'
 import SearchSelect from '@/components/ui/SearchSelect.vue'
 import { usePermisos } from '@/composables/usePermisos.js'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUiStore } from '@/stores/ui.js'
 import { empleadosService } from '@/services/empleados.service.js'
-import { catalogosService } from '@/services/catalogos.service.js'
 import StatusPill      from '@/components/ui/StatusPill.vue'
-import ModalBaja       from '@/components/ui/ModalBaja.vue'
 import ModalIncidencia from '@/components/ui/ModalIncidencia.vue'
 import api from '@/services/api.js'
 const { can } = usePermisos()
@@ -296,8 +268,6 @@ const pendientes      = ref(0)
 const page            = ref(1)
 const perPage         = ref(10)
 const searchQuery     = ref('')
-const puestos         = ref([])
-const modalBaja       = ref(false)
 const modalIncidencia = ref(false)
 const empSeleccionado = ref(null)
 const togglingId      = ref(null)
@@ -349,7 +319,6 @@ document.addEventListener('click', (e) => {
 
 const filtros = ref({
   status:     '',
-  puesto:     '',
   biometrico: '',
   ubicacion:   '',
 })
@@ -369,7 +338,7 @@ onMounted(async () => {
     { label: 'Home', to: '/' },
     { label: 'Empleados', to: '/empleados' }
   ])
-  await Promise.all([fetchData(1), loadPuestos()])
+  await fetchData(1)
 })
 
 async function fetchData(p = 1) {
@@ -390,7 +359,6 @@ async function fetchData(p = 1) {
 
       if (filtros.value.ubicacion) params.ubicacion = filtros.value.ubicacion
       if (filtros.value.status     !== '') params.status     = filtros.value.status
-      if (filtros.value.puesto)            params.puesto     = filtros.value.puesto
       if (filtros.value.biometrico !== '') params.biometrico = filtros.value.biometrico
 
       const res = await empleadosService.getAll(params)
@@ -405,12 +373,6 @@ async function fetchData(p = 1) {
   } finally {
     loading.value = false
   }
-}
-
-async function loadPuestos() {
-  try {
-    puestos.value = await catalogosService.getCatalogo(10)
-  } catch {}
 }
 
 // ── TOGGLE BIOMÉTRICO ────────────────────────────────────────────────
@@ -458,19 +420,8 @@ function clearSearch() {
 function resetFiltros() {
   searchQuery.value   = ''
   ubicacionQuery.value = ''
-  filtros.value = { status: '', puesto: '', biometrico: '', ubicacion: '' }
+  filtros.value = { status: '', biometrico: '', ubicacion: '' }
   fetchData(1)
-}
-
-function abrirBaja(emp) {
-  empSeleccionado.value = {
-    id:       emp.id,
-    nombre:   emp.nombre,
-    initials: getInitials(emp.nombre),
-    bg:       getAvatarBg(empleados.value.indexOf(emp)),
-    color:    getAvatarColor(empleados.value.indexOf(emp)),
-  }
-  modalBaja.value = true
 }
 
 function abrirIncidencia(emp) {

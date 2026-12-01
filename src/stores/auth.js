@@ -5,6 +5,7 @@ import router from '@/router/index.js'
 import { sesionExpirada } from '@/composables/useInactividad.js'
 import axios from 'axios'
 import { API_BASE } from '@/services/api.js'
+import { VISTAS_OCULTAS } from '@/config/flags.js'
 
 export const useAuthStore = defineStore('auth', () => {
   const user         = ref(null)
@@ -19,10 +20,12 @@ export const useAuthStore = defineStore('auth', () => {
     user.value?.nivel ?? user.value?.rol_nivel ?? null
   )
 
-  const userVistas = computed(() => {
+  const userVistas = computed(() => _userVistas().filter(v => !VISTAS_OCULTAS.includes(v)))
+
+  function _userVistas() {
     const nivel = user.value?.nivel ?? user.value?.rol_nivel
     if (nivel === 1 || nivel === 2) return [
-      ...(nivel === 1 ? ['registro_rapido'] : []), 'mapa_asistencias',
+      'mapa_asistencias',
       'dashboard', 'empleados', 'colaboradores', 'biometrico',
       'registros', 'prenomina', 'cargar_nomina', 'altas_bajas',
       'nomina_workflow', 'revisar_nomina', 'dispersar_nomina',   
@@ -38,7 +41,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (nivel === 3) extra.push('empleados', 'incidencias')   // base del operador
     extra.forEach(v => { if (!vistas.includes(v)) vistas.push(v) })
     return vistas
-  })
+  }
 
   // ¿Puede hacer `accion` (leer|crear|actualizar|eliminar) en `modulo`?
   // SuperAdmin siempre. Sesiones viejas sin `permisos` se dejan pasar hasta

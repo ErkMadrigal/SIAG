@@ -82,6 +82,7 @@ import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth.js'
 import { useUiStore }   from '@/stores/ui.js'
 import { VISTAS_MAP }   from '@/router/index.js'
+import { VISTAS_OCULTAS } from '@/config/flags.js'
 import AvatarInitials   from '@/components/ui/AvatarInitials.vue'
 import { watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -97,8 +98,8 @@ const vistas = auth.userVistas
 
   // SuperAdmin ve todo
   const vistaKeys = auth.userRole === 1
-    ? Object.keys(VISTAS_MAP).filter(k => k !== 'home' && k !== 'dashboard')
-    : vistas.filter(v => v !== 'home' && v !== 'dashboard')
+    ? Object.keys(VISTAS_MAP).filter(k => k !== 'home' && k !== 'dashboard' && !VISTAS_OCULTAS.includes(k))
+    : vistas.filter(v => v !== 'home' && v !== 'dashboard' && !VISTAS_OCULTAS.includes(v))
 
   const groups = {}
 

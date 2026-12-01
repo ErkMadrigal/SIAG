@@ -464,6 +464,7 @@
 </template>
 
 <script setup>
+import { ROLES_OCULTOS_RE } from '@/config/flags.js'
 import SearchSelect from '@/components/ui/SearchSelect.vue'
 import { usePermisos } from '@/composables/usePermisos.js'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
@@ -540,7 +541,9 @@ async function loadUsers() {
 
 async function loadRoles() {
   try {
-    roles.value = await usuariosService.getRoles()
+    const todos = await usuariosService.getRoles()
+    // Sin los módulos descontinuados (nómina, tabulador, registro rápido…)
+    roles.value = (Array.isArray(todos) ? todos : []).filter(r => !ROLES_OCULTOS_RE.test(String(r.tipo || r.nombre || '')))
   } catch {}
 }
 
