@@ -202,8 +202,10 @@
                   <button
                     v-if="can('empleados', 'eliminar') && emp.estatus !== 0"
                     class="icon-btn"
-                    @click="abrirBaja(emp)"
-                    title="Dar de baja"
+                    :disabled="ALTA_BLOQ"
+                    :style="ALTA_BLOQ ? 'opacity:.4;cursor:not-allowed' : ''"
+                    @click="!ALTA_BLOQ && abrirBaja(emp)"
+                    :title="ALTA_BLOQ ? 'Bajas deshabilitadas' : 'Dar de baja'"
                   >
                     <i class="ti ti-user-off"></i>
                   </button>

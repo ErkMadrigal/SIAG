@@ -152,6 +152,8 @@
       </div>
     </div>
 
+    <div v-if="BLOQ" class="alert-error" style="display:flex;gap:8px;align-items:center"><i class="ti ti-lock"></i><span>La edición y las bajas de empleados están deshabilitadas. Los datos se administran desde la plataforma de Grupo SS.</span></div>
+
     <!-- Tabs -->
     <div class="tabs-bar">
       <button
@@ -170,7 +172,7 @@
     <!-- TAB: Personal -->
     <div v-if="activeTab === 'personal'" class="sec">
       <div class="sec-hdr"><i class="ti ti-user"></i> Datos personales</div>
-      <div class="sec-body">
+      <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
         <div class="field-grid">
           <div class="field"><label>Nombre(s) <span class="req">*</span></label>
             <input v-model="personal.nombre" @input="toUpper(personal,'nombre')" /></div>
@@ -209,7 +211,7 @@
             </SearchSelect></div>
         </div>
         <div class="sec-footer">
-          <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving" @click="guardarPersonal">
+          <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving || BLOQ" @click="guardarPersonal" :title="BLOQ ? 'Edición deshabilitada' : ''">
             <i class="ti ti-loader-2 spin" v-if="saving"></i>
             <i class="ti ti-check" v-else></i>
             {{ saving ? 'Guardando...' : 'Guardar cambios' }}
@@ -221,7 +223,7 @@
     <!-- TAB: Trabajo -->
     <div v-if="activeTab === 'trabajo'" class="sec">
       <div class="sec-hdr"><i class="ti ti-briefcase"></i> Datos laborales</div>
-      <div class="sec-body">
+      <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
         <div class="field-grid">
           
           <div class="field field-full" v-if="!esOperador">
@@ -260,7 +262,7 @@
             <input type="date" v-model="trabajo.fecha_efectiva" /></div>
         </div>
         <div class="sec-footer">
-          <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving" @click="guardarTrabajo">
+          <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving || BLOQ" @click="guardarTrabajo">
             <i class="ti ti-loader-2 spin" v-if="saving"></i>
             <i class="ti ti-check" v-else></i>
             {{ saving ? 'Guardando...' : 'Guardar cambios' }}
@@ -272,7 +274,7 @@
    <!-- TAB: Banco -->
   <div v-if="activeTab === 'banco'" class="sec">
     <div class="sec-hdr"><i class="ti ti-credit-card"></i> Datos bancarios</div>
-    <div class="sec-body">
+    <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
       <div class="field-grid">
         <div class="field field-full">
           <label>
@@ -304,7 +306,7 @@
       />
 
       <div class="sec-footer">
-        <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving" @click="guardarBanco">
+        <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="saving || BLOQ" @click="guardarBanco">
           <i class="ti ti-loader-2 spin" v-if="saving"></i>
           <i class="ti ti-check" v-else></i>
           {{ saving ? 'Guardando...' : 'Guardar cambios' }}
@@ -316,7 +318,7 @@
     <!-- TAB: Foto -->
     <div v-if="activeTab === 'foto'" class="sec">
       <div class="sec-hdr"><i class="ti ti-camera"></i> Foto del empleado</div>
-      <div class="sec-body">
+      <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
         <div class="foto-wrap">
           <div class="foto-preview" @click="fotoInputRef?.click()">
             <img v-if="fotoPreview || empleado.fotos" :src="fotoPreview || empleado.fotos" />
@@ -329,7 +331,7 @@
             <button class="btn-sm" @click="fotoInputRef?.click()">
               <i class="ti ti-upload"></i> Subir foto
             </button>
-            <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="!fotoFile || saving" @click="guardarFoto">
+            <button v-if="can('empleados', 'actualizar')" class="btn-primary-lg" :disabled="!fotoFile || saving || BLOQ" @click="guardarFoto">
               <i class="ti ti-loader-2 spin" v-if="saving"></i>
               <i class="ti ti-check" v-else></i>
               {{ saving ? 'Subiendo...' : 'Guardar foto' }}
@@ -344,9 +346,9 @@
     <!-- TAB: Reactivar (solo si estatus === 0) -->
     <div v-if="activeTab === 'reactivar' && empleado.estatus === 0" class="sec">
       <div class="sec-hdr"><i class="ti ti-user-check"></i> Reactivar empleado</div>
-      <div class="sec-body">
+      <div class="sec-body" :inert="BLOQ" :class="{ bloq: BLOQ }">
         <div class="reactivar-grid">
-          <div class="reactivar-card" @click="bajaAccion('reactivacion')">
+          <div class="reactivar-card" @click="!BLOQ && bajaAccion('reactivacion')">
             <div class="reactivar-icon green"><i class="ti ti-user-check"></i></div>
             <h3>Reactivación</h3>
             <p>Cancela la baja y activa nuevamente al empleado con sus mismos datos.</p>
@@ -355,7 +357,7 @@
               Reactivar
             </button>
           </div>
-          <div class="reactivar-card" @click="bajaAccion('reingreso')">
+          <div class="reactivar-card" @click="!BLOQ && bajaAccion('reingreso')">
             <div class="reactivar-icon blue"><i class="ti ti-door-enter"></i></div>
             <h3>Reingreso</h3>
             <p>Registra al empleado como reingreso activo (estatus = 1) sin cancelar la baja anterior.</p>
@@ -628,6 +630,7 @@ import { lectorBiometricoService } from '@/services/lectorBiometrico.service.js'
 import { biometricosService } from '@/services/biometricos.service.js'
 import BiometricoMarcaciones from '@/components/ui/BiometricoMarcaciones.vue'
 const { can } = usePermisos()
+import { ALTA_EMPLEADOS_BLOQUEADA as BLOQ } from '@/config/flags.js'
 
 const route  = useRoute()
 const router = useRouter()
@@ -1147,6 +1150,7 @@ async function onClabeBlur() {
 </script>
 
 <style scoped>
+.sec-body.bloq { opacity: .55; user-select: none; }
 :where(.ss-root) { width: 100%; }
 .detalle-emp { display: flex; flex-direction: column; gap: 14px; }
 
