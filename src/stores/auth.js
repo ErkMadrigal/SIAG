@@ -25,14 +25,14 @@ export const useAuthStore = defineStore('auth', () => {
   function _userVistas() {
     const nivel = user.value?.nivel ?? user.value?.rol_nivel
     if (nivel === 1 || nivel === 2) return [
-      'mapa_asistencias',
+      'mapa_asistencias', 'quien_checo',
       'dashboard', 'empleados', 'colaboradores', 'biometrico',
       'registros', 'prenomina', 'cargar_nomina', 'altas_bajas',
       'nomina_workflow', 'revisar_nomina', 'dispersar_nomina',   
       'incidencias', 'hospitales', 'catalogos', 'tabulador',
       'usuarios', 'configuracion', 'importaciones', 'fatiga_buscador',
       'camaras', 'mesa_ayuda', 'paquetes', 'dispositivos', 'sistema', 'lector_biometrico',
-      'biometricos_asistencia', 'biometricos_equipos', 'biometricos_marcaciones', 'webhooks',
+      'biometricos_asistencia', 'biometricos_equipos', 'biometricos_pasar', 'biometricos_marcaciones', 'webhooks',
     ]
     // Biométrico es una vista base: la ven todos los usuarios siempre.
     // Registros NO: depende de los permisos asignados (módulo asistencias).

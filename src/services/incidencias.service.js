@@ -6,6 +6,11 @@ export const incidenciasService = {
     return data.data || []
   },
 
+  async puedeAprobar() {
+    const { data } = await api.get('/incidencias/puede-aprobar')
+    return !!data.puede
+  },
+
   async aprobar(id, comentario = '') {
     const { data } = await api.post(`/incidencias/${id}/aprobar`, { tipo: 1, comentario })
     return data

@@ -33,7 +33,7 @@
           <i class="ti ti-search" aria-hidden="true"></i>
           <input
             v-model="searchQuery"
-            placeholder="Buscar por nombre, RFC, CURP, tipo..."
+            placeholder="Buscar por nombre, CURP, tipo..."
             @input="page = 1"
           />
           <button v-if="can('incidencias', 'actualizar') && searchQuery" class="clear-btn" @click="searchQuery = ''; page = 1">
@@ -62,7 +62,6 @@
             <tr>
               <th style="width:100px">No. Emp.</th>
               <th style="width:200px">Empleado</th>
-              <th style="width:120px">RFC</th>
               <th style="width:150px">CURP</th>
               <th style="width:180px">Tipo</th>
               <th style="width:200px">Descripción</th>
@@ -82,7 +81,6 @@
                   <span class="emp-name" :title="r.nombre">{{ r.nombre }}</span>
                 </div>
               </td>
-              <td class="mono small">{{ r.rfc || '—' }}</td>
               <td class="mono small">{{ r.curp || '—' }}</td>
               <td>
                 <span class="tipo-pill">{{ r.valor || '—' }}</span>
@@ -97,7 +95,7 @@
               </td>
             </tr>
             <tr v-if="!paginatedRows.length && !loading">
-              <td colspan="9" class="empty-row">
+              <td colspan="8" class="empty-row">
                 <i class="ti ti-alert-triangle" style="font-size:24px;display:block;margin-bottom:8px;opacity:.3"></i>
                 No hay incidencias registradas
               </td>
@@ -157,10 +155,6 @@
           <!-- Info incidencia -->
           <div class="modal-info">
             <div class="info-grid">
-              <div class="info-item">
-                <span class="info-label">RFC</span>
-                <span class="info-val mono">{{ selected?.rfc || '—' }}</span>
-              </div>
               <div class="info-item">
                 <span class="info-label">CURP</span>
                 <span class="info-val mono">{{ selected?.curp || '—' }}</span>
@@ -245,11 +239,11 @@
           <div class="modal-footer">
             <button class="btn-sm" :disabled="procesando !== ''" @click="cerrarModal">Cerrar</button>
             <template v-if="selected?.activo == 0">
-              <button v-if="can('incidencias', 'actualizar')" class="btn-danger" :disabled="procesando !== ''" @click="setDecision('rechazar')">
+              <button v-if="puedeAprobar" class="btn-danger" :disabled="procesando !== ''" @click="setDecision('rechazar')">
                 <i class="ti ti-loader-2 spin" v-if="procesando === 'rechazar'"></i>
                 <i class="ti ti-x" v-else></i> Rechazar
               </button>
-              <button v-if="can('incidencias', 'actualizar')" class="btn-success" :disabled="procesando !== ''" @click="setDecision('aprobar')">
+              <button v-if="puedeAprobar" class="btn-success" :disabled="procesando !== ''" @click="setDecision('aprobar')">
                 <i class="ti ti-loader-2 spin" v-if="procesando === 'aprobar'"></i>
                 <i class="ti ti-check" v-else></i> Aprobar
               </button>
@@ -272,6 +266,7 @@ import { usePermisos } from '@/composables/usePermisos.js'
 import { ref, computed, onMounted } from 'vue'
 import { useUiStore } from '@/stores/ui.js'
 import { incidenciasService } from '@/services/incidencias.service.js'
+import { API_BASE } from '@/services/api.js'
 const { can } = usePermisos()
 
 const ui = useUiStore()
@@ -291,7 +286,11 @@ const resultType  = ref('ok')
 const estadoFiltro = ref('pendiente')
 
 
-const BASE_URL = 'http://localhost/SkyNet-SIA/public/'
+// Los comprobantes viven en la carpeta pública del servidor del API
+const BASE_URL = new URL(API_BASE, window.location.origin).origin + '/'
+
+// Aprueba un admin o quien tenga el permiso de app "Aprobar incidencias"
+const puedeAprobar = ref(false)
 
 const AVATAR_COLORS = [
   { color: '#4f8ef7', bg: '#1a2d4d' },
@@ -307,6 +306,7 @@ onMounted(() => {
     { label: 'Incidencias', to: '/incidencias' }
   ])
   loadData()
+  incidenciasService.puedeAprobar().then(v => { puedeAprobar.value = v }).catch(() => {})
 })
 
 async function loadData() {
@@ -329,7 +329,7 @@ const filteredRows = computed(() => {
   const q = searchQuery.value.toLowerCase().trim()
   if (!q) return rows.value
   return rows.value.filter(r =>
-    [r.nombre, r.rfc, r.curp, r.valor, r.descripcion]
+    [r.nombre, r.curp, r.valor, r.descripcion]
       .map(v => String(v ?? '').toLowerCase())
       .some(v => v.includes(q))
   )

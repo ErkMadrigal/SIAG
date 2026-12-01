@@ -53,12 +53,14 @@ const props = defineProps({ idEmpleado: { type: [Number, String], required: true
 const emit = defineEmits(['close', 'saved'])
 
 const OPCIONES = [
-  { k: 'incidencias',   t: 'Incidencias',       d: 'Subir incidencias con comprobante', icon: 'ti-file-text' },
-  { k: 'alta_empleado', t: 'Alta de empleado',  d: 'Registrar empleados nuevos',        icon: 'ti-user-plus' },
-  { k: 'empleados',     t: 'Empleados',         d: 'Buscar, enrolar rostro y editar',   icon: 'ti-users' },
-  { k: 'ticket',        t: 'Abrir ticket',      d: 'Mesa de ayuda',                     icon: 'ti-headset' },
-  { k: 'camaras',       t: 'Cámaras',           d: 'Alta de cámaras y tickets de falla', icon: 'ti-camera' },
-  { k: 'dispositivo',   t: 'Dispositivo',       d: 'Configuración y sincronización',    icon: 'ti-settings' },
+  { k: 'incidencias',         t: 'Incidencias',          d: 'Subir incidencias con comprobante',   icon: 'ti-file-text' },
+  { k: 'aprobar_incidencias', t: 'Aprobar incidencias',  d: 'Aprobar o rechazar incidencias (app y panel)', icon: 'ti-checks' },
+  { k: 'quien_checo',         t: 'Quién ya checó',       d: 'Ver quién checó en una ubicación',    icon: 'ti-list-check' },
+  { k: 'alta_usuario',        t: 'Alta de usuario',      d: 'Crear usuarios del sistema',          icon: 'ti-user-plus' },
+  { k: 'empleados',           t: 'Empleados',            d: 'Buscar y enrolar rostro',             icon: 'ti-users' },
+  { k: 'ticket',              t: 'Abrir ticket',         d: 'Mesa de ayuda',                       icon: 'ti-headset' },
+  { k: 'camaras',             t: 'Cámaras',              d: 'Alta de cámaras y tickets de falla',  icon: 'ti-camera' },
+  { k: 'dispositivo',         t: 'Dispositivo',          d: 'Configuración y sincronización',      icon: 'ti-settings' },
 ]
 
 const sel = ref([])

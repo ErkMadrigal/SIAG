@@ -21,6 +21,7 @@ export const VISTAS_MAP = {
 
   
   incidencias:   { path: '/incidencias',     label: 'Incidencias',   icon: 'ti-alert-triangle',    section: 'Reportes' },
+  quien_checo:   { path: '/quien-checo',     label: 'Quién ya checó', icon: 'ti-list-check',       section: 'Asistencias' },
   mapa_asistencias: { path: '/mapa-asistencias', label: 'Mapa de asistencias', icon: 'ti-map-pin', section: 'Asistencias' },
   camaras:       { path: '/camaras',         label: 'Cámaras',       icon: 'ti-camera',            section: 'Cámaras' },
   mesa_ayuda:    { path: '/mesa-ayuda',      label: 'Mesa de ayuda', icon: 'ti-headset',           section: 'Mesa de ayuda' },
@@ -30,6 +31,7 @@ export const VISTAS_MAP = {
   lector_biometrico: { path: '/lector-biometrico', label: 'Lector biométrico', icon: 'ti-fingerprint', section: 'Sistema' },
   biometricos_asistencia:   { path: '/biometricos-asistencia',   label: 'Asistencia unificada', icon: 'ti-fingerprint',           section: 'Sistema' },
   biometricos_equipos:      { path: '/biometricos-equipos',      label: 'Equipos biométricos',  icon: 'ti-device-desktop-analytics', section: 'Sistema' },
+  biometricos_pasar:        { path: '/biometricos-pasar',        label: 'Personas en biométricos', icon: 'ti-users-group',         section: 'Sistema' },
   biometricos_marcaciones:  { path: '/biometricos-marcaciones',  label: 'Marcaciones biométrico', icon: 'ti-list-details',          section: 'Sistema' },
   webhooks:      { path: '/webhooks',         label: 'Altas Grupo SS', icon: 'ti-webhook',          section: 'Empleados' },
   hospitales:    { path: '/hospitales',     label: 'Hospitales',    icon: 'ti-building-hospital', section: 'Administración' },
@@ -88,11 +90,13 @@ const routes = [
       { path: 'incidencias',           name: 'incidencias',       component: () => import('@/views/IncidenciasView.vue'),                                  meta: { vista: 'incidencias' } },
       { path: 'mapa-asistencias',      name: 'mapa-asistencias',  component: () => import('@/views/MapaAsistenciasView.vue'),                             meta: { vista: 'mapa_asistencias' } },
       { path: 'registro-rapido',       redirect: '/empleados' },   // deshabilitado
+      { path: 'quien-checo',           name: 'quien-checo',       component: () => import('@/views/QuienChecoView.vue'),                                  meta: { vista: 'quien_checo' } },
       { path: 'camaras',               name: 'camaras',           component: () => import('@/views/camaras/CamarasView.vue'),                              meta: { vista: 'camaras' } },
       { path: 'paquetes',              name: 'paquetes',          component: () => import('@/views/PaquetesView.vue'),                                    meta: { vista: 'paquetes' } },
       { path: 'lector-biometrico',     name: 'lector-biometrico', component: () => import('@/views/LectorBiometricoView.vue'),                            meta: { noAutoRefresh: true, vista: 'lector_biometrico' } },
       { path: 'sistema',               name: 'sistema',           component: () => import('@/views/SistemaView.vue'),                                     meta: { noAutoRefresh: true, vista: 'sistema' } },
       { path: 'biometricos-asistencia',  name: 'biometricos-asistencia',  component: () => import('@/views/BiometricosAsistenciaView.vue'),  meta: { noAutoRefresh: true, vista: 'biometricos_asistencia' } },
+      { path: 'biometricos-pasar',       name: 'biometricos-pasar',      component: () => import('@/views/BiometricosPasarView.vue'),       meta: { noAutoRefresh: true, vista: 'biometricos_pasar' } },
       { path: 'biometricos-equipos',     name: 'biometricos-equipos',    component: () => import('@/views/BiometricosEquiposView.vue'),     meta: { noAutoRefresh: true, vista: 'biometricos_equipos' } },
       { path: 'biometricos-marcaciones', name: 'biometricos-marcaciones', component: () => import('@/views/BiometricosMarcacionesView.vue'), meta: { noAutoRefresh: true, vista: 'biometricos_marcaciones' } },
       { path: 'webhooks',                name: 'webhooks',                component: () => import('@/views/WebhooksView.vue'),               meta: { noAutoRefresh: true, vista: 'webhooks' } },
