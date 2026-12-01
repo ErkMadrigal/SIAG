@@ -78,7 +78,7 @@ async function exportar() {
   <div class="wh-view">
     <div class="view-header">
       <div>
-        <h1 class="view-title">Webhooks</h1>
+        <h1 class="view-title">Altas Grupo SS</h1>
         <p class="view-sub">Lo que entra de Grupo SS (altas y cambios de empleados) y lo que SIAG les manda (checadas).</p>
       </div>
       <div class="acc">

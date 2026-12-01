@@ -37,7 +37,7 @@ export const VISTAS_MAP = {
   biometricos_asistencia:   { path: '/biometricos-asistencia',   label: 'Asistencia unificada', icon: 'ti-fingerprint',           section: 'Sistema' },
   biometricos_equipos:      { path: '/biometricos-equipos',      label: 'Equipos biométricos',  icon: 'ti-device-desktop-analytics', section: 'Sistema' },
   biometricos_marcaciones:  { path: '/biometricos-marcaciones',  label: 'Marcaciones biométrico', icon: 'ti-list-details',          section: 'Sistema' },
-  webhooks:      { path: '/webhooks',         label: 'Webhooks',      icon: 'ti-webhook',           section: 'Sistema' },
+  webhooks:      { path: '/webhooks',         label: 'Altas Grupo SS', icon: 'ti-webhook',          section: 'Empleados' },
   hospitales:    { path: '/hospitales',     label: 'Hospitales',    icon: 'ti-building-hospital', section: 'Administración' },
   catalogos:     { path: '/catalogos',       label: 'Catálogos',     icon: 'ti-list',              section: 'Administración' },
   tabulador:     { path: '/tabulador',       label: 'Tabulador',     icon: 'ti-ruler-2',           section: 'Administración' },

@@ -123,6 +123,7 @@ const itemsAvisos = computed(() => {
     { k: 'info',    n: a.info_por_llenar,   txt: 'empleados nuevos con información por completar',   ico: 'ti-edit',           tono: 'warn', to: '/empleados' },
     { k: 'rostro',  n: a.sin_rostro,        txt: 'empleados nuevos sin rostro enrolado',             ico: 'ti-face-id-error',  tono: 'info', to: '/empleados' },
     { k: 'err',     n: a.errores,           txt: 'avisos del webhook con error',                     ico: 'ti-alert-triangle', tono: 'bad',  to: '/webhooks' },
+    { k: 'coord',   n: a.servicios_sin_coordenadas, txt: 'ubicaciones (servicios) sin coordenadas por llenar', ico: 'ti-map-pin-question', tono: 'warn', to: '/parametros' },
     { k: 'sede',    n: a.checadas_sin_sede, txt: 'checadas esperando sede de Grupo SS',              ico: 'ti-building-off',   tono: 'warn', to: '/webhooks?tab=checadas' },
     { k: 'rech',    n: a.checadas_rechazadas, txt: 'checadas rechazadas por Grupo SS',               ico: 'ti-send-off',       tono: 'bad',  to: '/webhooks?tab=checadas' },
   ]
