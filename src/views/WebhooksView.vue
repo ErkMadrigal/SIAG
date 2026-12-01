@@ -1,8 +1,10 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { webhooksService as svc } from '@/services/webhooks.service'
 
-const tab = ref('empleados')   // empleados | checadas
+const route = useRoute()
+const tab = ref(route.query.tab === 'checadas' ? 'checadas' : 'empleados')   // empleados | checadas
 const hoy = new Date().toISOString().slice(0, 10)
 const desde = ref(hoy)
 const hasta = ref(hoy)

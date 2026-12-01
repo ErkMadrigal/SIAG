@@ -25,10 +25,24 @@
         <i class="ti ti-apps"></i>
       </button>
 
-      <button class="tb-btn notif-btn" aria-label="Notificaciones">
-        <i class="ti ti-bell"></i>
-        <span class="notif-dot"></span>
-      </button>
+      <div class="notif-wrap" ref="notifRef">
+        <button class="tb-btn notif-btn" aria-label="Notificaciones" @click="toggleNotif()">
+          <i class="ti ti-bell"></i>
+          <span v-if="totalAvisos" class="notif-num">{{ totalAvisos > 99 ? '99+' : totalAvisos }}</span>
+        </button>
+
+        <transition name="dropdown">
+          <div v-if="notifOpen" class="notif-dropdown">
+            <div class="nd-hdr"><b>Notificaciones</b><span class="nd-sub">Altas de Grupo SS · últimas 24 h</span></div>
+            <div v-if="!itemsAvisos.length" class="nd-vacio"><i class="ti ti-circle-check"></i> Todo al corriente</div>
+            <div v-for="it in itemsAvisos" :key="it.k" class="nd-item" @click="irAviso(it.to)">
+              <span class="nd-ico" :class="it.tono"><i :class="['ti', it.ico]"></i></span>
+              <span class="nd-txt"><b>{{ it.n }}</b> {{ it.txt }}</span>
+              <i class="ti ti-chevron-right nd-go"></i>
+            </div>
+          </div>
+        </transition>
+      </div>
 
       <!-- Perfil dropdown -->
       <div class="profile-wrap" ref="profileRef">
@@ -83,10 +97,40 @@ import { useAuthStore } from '@/stores/auth.js'
 import { useUiStore }   from '@/stores/ui.js'
 import Breadcrumb       from './Breadcrumb.vue'
 import AvatarInitials   from '@/components/ui/AvatarInitials.vue'
+import { webhooksService } from '@/services/webhooks.service.js'
 const router = useRouter()
 
 const auth = useAuthStore()
 const ui   = useUiStore()
+
+// ── Campanita: lo que entra por el webhook y lo que falta por llenar (solo administradores) ──
+const notifOpen = ref(false)
+const notifRef  = ref(null)
+const avisos    = ref(null)
+let avisosTimer = null
+const esAdmin = computed(() => [1, 2].includes(Number(auth.userRole)))
+
+async function cargarAvisos() {
+  if (!esAdmin.value) return
+  try { avisos.value = await webhooksService.avisos() } catch { /* sin permiso o sin migración: la campana queda en blanco */ }
+}
+const itemsAvisos = computed(() => {
+  const a = avisos.value
+  if (!a) return []
+  const l = [
+    { k: 'nuevos',  n: a.nuevos,            txt: 'empleados nuevos entraron por el webhook',        ico: 'ti-user-plus',      tono: 'ok',   to: '/webhooks' },
+    { k: 'ubic',    n: a.sin_ubicacion,     txt: 'empleados nuevos sin ubicación asignada',          ico: 'ti-map-pin-off',    tono: 'warn', to: '/empleados' },
+    { k: 'info',    n: a.info_por_llenar,   txt: 'empleados nuevos con información por completar',   ico: 'ti-edit',           tono: 'warn', to: '/empleados' },
+    { k: 'rostro',  n: a.sin_rostro,        txt: 'empleados nuevos sin rostro enrolado',             ico: 'ti-face-id-error',  tono: 'info', to: '/empleados' },
+    { k: 'err',     n: a.errores,           txt: 'avisos del webhook con error',                     ico: 'ti-alert-triangle', tono: 'bad',  to: '/webhooks' },
+    { k: 'sede',    n: a.checadas_sin_sede, txt: 'checadas esperando sede de Grupo SS',              ico: 'ti-building-off',   tono: 'warn', to: '/webhooks?tab=checadas' },
+    { k: 'rech',    n: a.checadas_rechazadas, txt: 'checadas rechazadas por Grupo SS',               ico: 'ti-send-off',       tono: 'bad',  to: '/webhooks?tab=checadas' },
+  ]
+  return l.filter(x => x.n > 0)
+})
+const totalAvisos = computed(() => itemsAvisos.value.reduce((t, x) => t + (x.k === 'rostro' ? 0 : x.n), 0))
+function toggleNotif() { notifOpen.value = !notifOpen.value; if (notifOpen.value) { profileOpen.value = false; cargarAvisos() } }
+function irAviso(to) { notifOpen.value = false; router.push(to) }
 
 const horaAct = computed(() => new Date(ui.ultimaActualizacion).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }))
 const profileOpen = ref(false)
@@ -111,6 +155,9 @@ function handleClickOutside(e) {
   if (profileRef.value && !profileRef.value.contains(e.target)) {
     profileOpen.value = false
   }
+  if (notifRef.value && !notifRef.value.contains(e.target)) {
+    notifOpen.value = false
+  }
 }
 
 function handleKeydown(e) {
@@ -122,14 +169,18 @@ function handleKeydown(e) {
     ui.closeCmdPalette()
     ui.closeMetodos()
     profileOpen.value = false
+    notifOpen.value = false
   }
 }
 
 onMounted(() => {
+  cargarAvisos()
+  avisosTimer = setInterval(cargarAvisos, 120000)
   document.addEventListener('keydown', handleKeydown)
   document.addEventListener('mousedown', handleClickOutside)
 })
 onUnmounted(() => {
+  clearInterval(avisosTimer)
   document.removeEventListener('keydown', handleKeydown)
   document.removeEventListener('mousedown', handleClickOutside)
 })
@@ -195,16 +246,25 @@ onUnmounted(() => {
   position: relative;
 }
 .tb-btn:hover { background: var(--bg3); color: var(--tx0); }
-.notif-dot {
-  width: 7px;
-  height: 7px;
-  background: var(--red);
-  border-radius: 50%;
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  border: 1.5px solid var(--bg1);
+.notif-wrap { position: relative; }
+.notif-num {
+  min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+  background: var(--red); color: #fff; border-radius: 9px; font-size: 10px; font-weight: 700;
+  display: grid; place-items: center; position: absolute; top: -5px; right: -5px; border: 1.5px solid var(--bg1);
 }
+.notif-dropdown {
+  position: absolute; top: calc(100% + 8px); right: 0; width: 320px;
+  background: var(--bg1); border: 0.5px solid var(--bdr2); border-radius: 12px; overflow: hidden; z-index: 9000; padding: 6px 0;
+}
+.nd-hdr { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 8px; border-bottom: 0.5px solid var(--bdr); }
+.nd-hdr b { font-size: 13px; color: var(--tx0); font-weight: 600; } .nd-sub { font-size: 11px; color: var(--tx3); }
+.nd-vacio { display: flex; align-items: center; gap: 8px; padding: 18px 14px; font-size: 12px; color: var(--tx2); } .nd-vacio i { color: var(--grn); font-size: 18px; }
+.nd-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; font-size: 12px; color: var(--tx1); }
+.nd-item:hover { background: var(--bg2); } .nd-item b { color: var(--tx0); font-size: 13px; }
+.nd-txt { flex: 1; line-height: 1.35; } .nd-go { color: var(--tx3); font-size: 14px; }
+.nd-ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 16px; flex: none; }
+.nd-ico.ok { background: var(--grn-dim); color: var(--grn); } .nd-ico.warn { background: var(--amb-dim); color: var(--amb); }
+.nd-ico.bad { background: var(--red-dim); color: var(--red); } .nd-ico.info { background: var(--acc-dim); color: var(--acc); }
 
 /* PROFILE */
 .profile-wrap {
