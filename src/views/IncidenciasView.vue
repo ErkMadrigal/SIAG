@@ -33,13 +33,17 @@
           <i class="ti ti-search" aria-hidden="true"></i>
           <input
             v-model="searchQuery"
-            placeholder="Buscar por nombre, CURP, tipo..."
+            placeholder="Buscar por nombre, No. de empleado, CURP, tipo..."
             @input="page = 1"
           />
-          <button v-if="can('incidencias', 'actualizar') && searchQuery" class="clear-btn" @click="searchQuery = ''; page = 1">
+          <button v-if="searchQuery" class="clear-btn" @click="searchQuery = ''; page = 1">
             <i class="ti ti-x"></i>
           </button>
         </div>
+        <select class="sel" v-model="servicioFiltro" @change="page = 1" title="Filtrar por servicio">
+          <option value="">Todos los servicios ({{ rows.length }})</option>
+          <option v-for="s in servicios" :key="s.clave" :value="s.clave">{{ s.nombre }} ({{ s.total }})</option>
+        </select>
         <div class="toolbar-right">
           <SearchSelect class="sel" v-model="perPage" @change="page = 1">
             <option :value="10">10</option>
@@ -62,12 +66,12 @@
             <tr>
               <th style="width:100px">No. Emp.</th>
               <th style="width:200px">Empleado</th>
-              <th style="width:150px">CURP</th>
+              <th style="width:160px">Servicio</th>
               <th style="width:180px">Tipo</th>
               <th style="width:200px">Descripción</th>
               <th style="width:110px">Fecha inicio</th>
               <th style="width:110px">Fecha fin</th>
-              <th style="width:80px;text-align:center">Acciones</th>
+              <th style="width:120px;text-align:center">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -81,7 +85,7 @@
                   <span class="emp-name" :title="r.nombre">{{ r.nombre }}</span>
                 </div>
               </td>
-              <td class="mono small">{{ r.curp || '—' }}</td>
+              <td :title="r.servicio">{{ r.servicio || 'Sin servicio' }}</td>
               <td>
                 <span class="tipo-pill">{{ r.valor || '—' }}</span>
               </td>
@@ -89,9 +93,13 @@
               <td style="color:var(--tx2)">{{ r.fecha_inicio || '—' }}</td>
               <td style="color:var(--tx2)">{{ r.fecha_final || '—' }}</td>
               <td @click.stop style="text-align:center">
-                <button class="icon-btn accent" @click="abrirModal(r)" title="Revisar">
-                  <i class="ti ti-eye"></i>
-                </button>
+                <div class="acc-row">
+                  <button class="icon-btn accent" @click="abrirModal(r)" title="Revisar"><i class="ti ti-eye"></i></button>
+                  <template v-if="r.activo == 0 && puedeAprobar">
+                    <button class="icon-btn ok" :disabled="rapido === r.id" @click="decidirRapido(r, 'aprobar')" title="Aprobar"><i class="ti ti-check"></i></button>
+                    <button class="icon-btn bad" :disabled="rapido === r.id" @click="decidirRapido(r, 'rechazar')" title="Rechazar"><i class="ti ti-x"></i></button>
+                  </template>
+                </div>
               </td>
             </tr>
             <tr v-if="!paginatedRows.length && !loading">
@@ -325,15 +333,49 @@ async function cambiarEstado(estado) {
   await loadData()
 }
 
+const servicioFiltro = ref('')
+const rapido = ref(null)
+
+// Servicios presentes en la lista, con cuántas incidencias tiene cada uno
+const servicios = computed(() => {
+  const m = new Map()
+  for (const r of rows.value) {
+    const clave = r.id_servicio ? String(r.id_servicio) : 'sin'
+    const nombre = r.servicio || 'Sin servicio'
+    const x = m.get(clave) || { clave, nombre, total: 0 }
+    x.total++
+    m.set(clave, x)
+  }
+  return [...m.values()].sort((a, b) => a.nombre.localeCompare(b.nombre))
+})
+
 const filteredRows = computed(() => {
   const q = searchQuery.value.toLowerCase().trim()
-  if (!q) return rows.value
-  return rows.value.filter(r =>
-    [r.nombre, r.curp, r.valor, r.descripcion]
+  const qNum = q.replace(/^0+/, '')   // "000177" y "177" buscan igual
+  return rows.value.filter(r => {
+    if (servicioFiltro.value && (r.id_servicio ? String(r.id_servicio) : 'sin') !== servicioFiltro.value) return false
+    if (!q) return true
+    const num = String(r.id_empleado ?? '')
+    if (qNum && /^\d+$/.test(qNum) && (num === qNum || num.padStart(6, '0').includes(q))) return true
+    return [r.nombre, r.curp, r.valor, r.descripcion, r.servicio]
       .map(v => String(v ?? '').toLowerCase())
       .some(v => v.includes(q))
-  )
+  })
 })
+
+// Aprobar / rechazar directo desde la fila
+async function decidirRapido(r, tipo) {
+  const txt = tipo === 'aprobar' ? 'aprobar' : 'rechazar'
+  if (!window.confirm(`¿${txt.charAt(0).toUpperCase() + txt.slice(1)} la incidencia de ${r.nombre}?`)) return
+  rapido.value = r.id
+  try {
+    if (tipo === 'aprobar') await incidenciasService.aprobar(r.id, '')
+    else await incidenciasService.rechazar(r.id, '')
+    await loadData()
+  } catch (err) {
+    window.alert(err.response?.data?.message || `No se pudo ${txt} la incidencia`)
+  } finally { rapido.value = null }
+}
 
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredRows.value.length / perPage.value)))
 
@@ -501,6 +543,10 @@ tbody tr:last-child td { border-bottom: none; }
   margin: 0 auto;
 }
 .icon-btn.accent { color: var(--acc); }
+.icon-btn.ok { color: var(--grn); } .icon-btn.bad { color: var(--red); }
+.icon-btn:disabled { opacity: .4; cursor: default; }
+.acc-row { display: flex; gap: 5px; justify-content: center; }
+.acc-row .icon-btn { margin: 0; }
 .icon-btn:hover { background: var(--bg3); color: var(--tx0); }
 
 /* Paginación */
