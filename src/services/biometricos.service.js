@@ -13,6 +13,14 @@ export const biometricosService = {
     const { data } = await api.put(`/biometricos/equipos/${id}`, body)
     return data
   },
+  async serviciosEquipos() {
+    const { data } = await api.get('/biometricos/servicios')
+    return data.data // [{ id, servicio, latitud, longitud }]
+  },
+  async gwSyncEquipos() {
+    const { data } = await api.post('/biometricos/gw/sync-equipos', {}, { timeout: 60000 })
+    return data
+  },
   async gwEquipos() {
     const { data } = await api.get('/biometricos/gw/equipos', { timeout: 60000 })
     return data.data

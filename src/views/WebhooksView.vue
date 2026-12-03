@@ -154,7 +154,7 @@ async function exportar() {
               <td><span class="pill" :class="resCls(f.resultado)">{{ f.resultado }}</span></td>
               <td>{{ f.turno || f.turno_enviado || '—' }}</td>
               <td><i class="ti" :class="f.trae_foto ? 'ti-photo-check ok-i' : 'ti-photo-off mute-i'"></i></td>
-              <td><span class="pill" :class="f.rostro_enrolado ? 'ok' : 'mute'">{{ f.rostro_enrolado ? 'Enrolado' : 'Sin enrolar' }}</span></td>
+              <td><span class="pill" :class="f.rostro_enrolado ? 'ok' : 'mute'">{{ f.rostro_enrolado ? 'Enrolado' + ({ app: ' · App', biometrico: ' · Biométrico', ambos: ' · App y biométrico' }[f.rostro_origen] || '') : 'Sin enrolar' }}</span></td>
               <td class="msg">{{ f.mensaje || '' }}</td>
               <td><button class="btn-sm" @click="detalle = f"><i class="ti ti-code"></i> JSON</button></td>
             </tr>

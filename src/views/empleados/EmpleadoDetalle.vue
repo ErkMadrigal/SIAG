@@ -38,7 +38,7 @@
             <div class="cred-f"><span><i class="ti ti-map-pin"></i> Ubicación</span><b>{{ empleado.ubicacion_principal || 'Sin asignar' }}</b></div>
             <div class="cred-f"><span><i class="ti ti-calendar-plus"></i> Alta</span><b>{{ empleado.created_at ? formatFecha(String(empleado.created_at).slice(0, 10)) : '—' }}</b></div>
             <div class="cred-f"><span><i class="ti ti-fingerprint"></i> Biométrico</span><b :class="empleado.acceso_biometrico == 1 ? 'ok' : 'no'">{{ empleado.acceso_biometrico == 1 ? 'Con acceso' : 'Sin acceso' }}</b></div>
-            <div class="cred-f"><span><i class="ti ti-face-id"></i> Rostro</span><b :class="empleado.rostro_enrolado == 1 ? 'ok' : 'no'">{{ empleado.rostro_enrolado == 1 ? 'Enrolado' : 'No enrolado' }}</b></div>
+            <div class="cred-f"><span><i class="ti ti-face-id"></i> Rostro</span><b :class="empleado.rostro_enrolado == 1 ? 'ok' : 'no'">{{ empleado.rostro_enrolado == 1 ? 'Enrolado' + origenRostro(empleado.rostro_origen) : 'No enrolado' }}</b></div>
           </div>
         </div>
 
@@ -83,7 +83,7 @@
             <span class="asis-label">Rostro enrolado</span>
             <span class="asis-pill" :class="empleado.rostro_enrolado == 1 ? 'dentro' : 'fuera'">
               <i class="ti" :class="empleado.rostro_enrolado == 1 ? 'ti-face-id' : 'ti-face-id-error'"></i>
-              {{ empleado.rostro_enrolado == 1 ? 'Enrolado' : 'No enrolado' }}
+              {{ empleado.rostro_enrolado == 1 ? 'Enrolado' + origenRostro(empleado.rostro_origen) : 'No enrolado' }}
             </span>
             <div v-if="auth.esAdmin" class="enr-acts">
               <button class="enr-btn main" @click="showAcciones = true">
@@ -590,6 +590,11 @@ function estadoIncidencia(a) {
        : n === 2 ? { txt: 'Rechazada', cls: 'no', ico: 'ti-circle-x' }
                  : { txt: 'Pendiente', cls: 'pend', ico: 'ti-clock' }
 }
+// De dónde viene el rostro enrolado: app, biométrico físico o ambos
+function origenRostro(o) {
+  return ({ app: ' · App', biometrico: ' · Biométrico', ambos: ' · App y biométrico' })[o] || ''
+}
+
 function fmtFechaInc(f) {
   if (!f) return '—'
   const [y, m, d] = String(f).slice(0, 10).split('-')
