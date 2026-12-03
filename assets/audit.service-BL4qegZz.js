@@ -1,0 +1,1 @@
+import{d as e}from"./index-CItctvP_.js";var t={async getAll(t={}){let{data:n}=await e.get(`/audit-log`,{params:t});return n}};export{t};

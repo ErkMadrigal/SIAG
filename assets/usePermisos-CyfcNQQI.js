@@ -1,0 +1,1 @@
+import{s as e}from"./index-CItctvP_.js";function t(){let t=e();return{can:(e,n)=>t.can(e,n)}}export{t};
