@@ -608,8 +608,7 @@ async function abrirEnviarBio() {
   showEnviarBio.value = true
   Object.assign(enviarBio, { sel: [], error: '', resultado: [], cargando: true })
   try {
-    const r = await biometricosService.gwEquipos()
-    enviarBio.equipos = r.data || []
+    enviarBio.equipos = (await biometricosService.gwEquipos()) || []
   } catch (e) {
     enviarBio.error = e?.response?.data?.message || 'No se pudo cargar la lista de equipos'
   } finally { enviarBio.cargando = false }
