@@ -300,27 +300,34 @@
   <!-- Modal: enviar al biométrico que elijas -->
   <Teleport to="body">
     <div v-if="showEnviarBio" class="modal-overlay overlay-top" @click.self="showEnviarBio = false">
-      <div class="foto-modal" style="max-width:460px;width:92%;text-align:left;padding:20px">
-        <button class="btn-close foto-modal-x" @click="showEnviarBio = false"><i class="ti ti-x"></i></button>
-        <h3 style="margin:0 0 4px"><i class="ti ti-fingerprint"></i> Enviar a biométrico</h3>
-        <p style="margin:0 0 12px;opacity:.75">{{ empleado.nombreCompleto }} · se envía con su foto guardada</p>
-        <p v-if="enviarBio.cargando && !enviarBio.equipos.length">Cargando equipos…</p>
-        <p v-if="enviarBio.error" style="color:#f87171">{{ enviarBio.error }}</p>
-        <label v-for="e in enviarBio.equipos" :key="e.id" style="display:flex;gap:8px;align-items:center;padding:6px 0;cursor:pointer">
-          <input type="checkbox" :value="e.id" v-model="enviarBio.sel" :disabled="e.online === false" />
-          <span>{{ e.nombre }}</span>
-          <small :style="{ color: e.online === false ? '#f87171' : '#34d399' }">{{ e.online === false ? 'sin conexión' : 'en línea' }}</small>
-        </label>
-        <div v-if="enviarBio.resultado.length" style="margin-top:10px;font-size:13px">
-          <div v-for="(r, i) in enviarBio.resultado" :key="i" :style="{ color: r.error ? '#f87171' : '#34d399' }">
-            {{ r.destino }}: {{ r.error ? r.error : 'enviado' }}
+      <div class="modal-historial" style="max-width:480px;width:100%">
+        <div class="modal-hdr">
+          <div>
+            <h2><i class="ti ti-fingerprint"></i> Enviar a biométrico</h2>
+            <p>{{ empleado.nombreCompleto }} · se envía con su foto guardada</p>
           </div>
+          <button class="btn-close" @click="showEnviarBio = false"><i class="ti ti-x"></i></button>
         </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
-          <button class="btn-sm" @click="showEnviarBio = false">Cerrar</button>
-          <button class="btn-sm cred-btn" :disabled="enviarBio.enviando || !enviarBio.sel.length" @click="enviarABio">
-            {{ enviarBio.enviando ? 'Enviando…' : 'Enviar' }}
-          </button>
+        <div class="modal-body">
+          <p v-if="enviarBio.cargando" class="bio-msg">Cargando equipos…</p>
+          <p v-else-if="!enviarBio.equipos.length && !enviarBio.error" class="bio-msg">No hay equipos en el gateway.</p>
+          <p v-if="enviarBio.error" class="bio-msg bio-err">{{ enviarBio.error }}</p>
+          <label v-for="e in enviarBio.equipos" :key="e.id" class="bio-eq" :class="{ off: e.online === false }">
+            <input type="checkbox" :value="e.id" v-model="enviarBio.sel" :disabled="e.online === false" />
+            <span class="bio-eq-n">{{ e.nombre }}</span>
+            <small :class="e.online === false ? 'bio-err' : 'bio-ok'">{{ e.online === false ? 'sin conexión' : 'en línea' }}</small>
+          </label>
+          <div v-if="enviarBio.resultado.length" class="bio-res">
+            <div v-for="(r, i) in enviarBio.resultado" :key="i" :class="r.error ? 'bio-err' : 'bio-ok'">
+              {{ r.destino }}: {{ r.error ? r.error : 'enviado' }}
+            </div>
+          </div>
+          <div class="bio-btns">
+            <button class="btn-sm" @click="showEnviarBio = false">Cerrar</button>
+            <button class="btn-sm cred-btn" :disabled="enviarBio.enviando || !enviarBio.sel.length" @click="enviarABio">
+              {{ enviarBio.enviando ? 'Enviando…' : 'Enviar' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1318,6 +1325,13 @@ select option { background: var(--bg1); }
   .asis-grid { grid-template-columns: 1fr 1fr; }
 }
 
+.bio-msg { margin: 0 0 8px; font-size: 13px; color: var(--tx2); }
+.bio-eq { display: flex; gap: 10px; align-items: center; padding: 9px 10px; margin-bottom: 6px; border: 0.5px solid var(--bdr2); border-radius: 10px; background: var(--bg2); color: var(--tx0); cursor: pointer; font-size: 13px; }
+.bio-eq.off { opacity: .55; cursor: not-allowed; }
+.bio-eq-n { flex: 1; font-weight: 600; }
+.bio-ok { color: #34d399; } .bio-err { color: #f87171; }
+.bio-res { margin-top: 10px; font-size: 12.5px; display: grid; gap: 3px; }
+.bio-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 .cred-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
 .btn-enviar-bio { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.5); color: #93c5fd; }
 /* ── Incidencias ── */
