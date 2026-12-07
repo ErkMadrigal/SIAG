@@ -312,11 +312,18 @@
           <p v-if="enviarBio.cargando" class="bio-msg">Cargando equipos…</p>
           <p v-else-if="!enviarBio.equipos.length && !enviarBio.error" class="bio-msg">No hay equipos en el gateway.</p>
           <p v-if="enviarBio.error" class="bio-msg bio-err">{{ enviarBio.error }}</p>
-          <label v-for="e in enviarBio.equipos" :key="e.id" class="bio-eq" :class="{ off: e.online === false }">
-            <input type="checkbox" :value="e.id" v-model="enviarBio.sel" :disabled="e.online === false" />
-            <span class="bio-eq-n">{{ e.nombre }}</span>
-            <small :class="e.online === false ? 'bio-err' : 'bio-ok'">{{ e.online === false ? 'sin conexión' : 'en línea' }}</small>
-          </label>
+          <div class="bio-grid">
+            <button v-for="e in enviarBio.equipos" :key="e.id" type="button" class="bio-card"
+              :class="{ sel: enviarBio.sel.includes(e.id), off: e.online === false }"
+              :disabled="e.online === false" @click="toggleBio(e.id)">
+              <span class="bio-check"><i class="ti ti-check"></i></span>
+              <span class="bio-ico"><i class="ti ti-device-desktop-analytics"></i></span>
+              <span class="bio-eq-n">{{ e.nombre }}</span>
+              <span class="bio-chip" :class="e.online === false ? 'off' : 'on'">
+                <i class="bio-dot"></i>{{ e.online === false ? 'Sin conexión' : 'En línea' }}
+              </span>
+            </button>
+          </div>
           <div v-if="enviarBio.resultado.length" class="bio-res">
             <div v-for="(r, i) in enviarBio.resultado" :key="i" :class="r.error ? 'bio-err' : 'bio-ok'">
               {{ r.destino }}: {{ r.error ? r.error : 'enviado' }}
@@ -612,6 +619,10 @@ async function abrirEnviarBio() {
   } catch (e) {
     enviarBio.error = e?.response?.data?.message || 'No se pudo cargar la lista de equipos'
   } finally { enviarBio.cargando = false }
+}
+function toggleBio(id) {
+  const i = enviarBio.sel.indexOf(id)
+  if (i >= 0) enviarBio.sel.splice(i, 1); else enviarBio.sel.push(id)
 }
 async function enviarABio() {
   enviarBio.enviando = true; enviarBio.error = ''; enviarBio.resultado = []
@@ -1325,9 +1336,23 @@ select option { background: var(--bg1); }
 }
 
 .bio-msg { margin: 0 0 8px; font-size: 13px; color: var(--tx2); }
-.bio-eq { display: flex; gap: 10px; align-items: center; padding: 9px 10px; margin-bottom: 6px; border: 0.5px solid var(--bdr2); border-radius: 10px; background: var(--bg2); color: var(--tx0); cursor: pointer; font-size: 13px; }
-.bio-eq.off { opacity: .55; cursor: not-allowed; }
-.bio-eq-n { flex: 1; font-weight: 600; }
+.bio-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.bio-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; text-align: left;
+  border: 1px solid var(--bdr2); border-radius: 14px; background: var(--bg2); color: var(--tx0); cursor: pointer; font: inherit; transition: all .15s; }
+.bio-card:hover:not(.off) { border-color: var(--acc); background: var(--bg3); transform: translateY(-1px); }
+.bio-card.sel { border-color: var(--acc); background: rgba(59,130,246,.12); box-shadow: 0 0 0 1px var(--acc) inset; }
+.bio-card.off { opacity: .5; cursor: not-allowed; }
+.bio-ico { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 19px;
+  background: rgba(59,130,246,.15); color: #60a5fa; }
+.bio-card.off .bio-ico { background: rgba(148,163,184,.15); color: #94a3b8; }
+.bio-eq-n { font-weight: 700; font-size: 14px; line-height: 1.2; }
+.bio-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.bio-chip.on { color: #34d399; background: rgba(52,211,153,.12); }
+.bio-chip.off { color: #f87171; background: rgba(248,113,113,.12); }
+.bio-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+.bio-check { position: absolute; top: 10px; right: 10px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: transparent; border: 1.5px solid var(--bdr2); transition: all .15s; }
+.bio-card.sel .bio-check { background: var(--acc); border-color: var(--acc); color: #fff; }
 .bio-ok { color: #34d399; } .bio-err { color: #f87171; }
 .bio-res { margin-top: 10px; font-size: 12.5px; display: grid; gap: 3px; }
 .bio-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
