@@ -2,10 +2,11 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { webhooksService as svc } from '@/services/webhooks.service'
+import { fechaLocal } from '@/utils/fechaLocal'
 
 const route = useRoute()
 const tab = ref(route.query.tab === 'checadas' ? 'checadas' : 'empleados')   // empleados | checadas
-const hoy = new Date().toISOString().slice(0, 10)
+const hoy = fechaLocal()
 const desde = ref(hoy)
 const hasta = ref(hoy)
 const q = ref('')
@@ -37,8 +38,8 @@ async function consultar(silencioso = false) {
 }
 function cambiarTab(t) { tab.value = t; filtro.value = ''; filas.value = []; resumen.value = {}; consultar() }
 function rango(dias) {
-  const f = new Date(); hasta.value = f.toISOString().slice(0, 10)
-  f.setDate(f.getDate() - dias); desde.value = f.toISOString().slice(0, 10)
+  const f = new Date(); hasta.value = fechaLocal(f)
+  f.setDate(f.getDate() - dias); desde.value = fechaLocal(f)
   consultar()
 }
 

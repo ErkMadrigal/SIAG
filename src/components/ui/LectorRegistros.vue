@@ -1,9 +1,10 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { lectorBiometricoService as svc } from '@/services/lectorBiometrico.service'
+import { fechaLocal } from '@/utils/fechaLocal'
 
-const hoy = new Date().toISOString().slice(0, 10)
-const hace7 = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10)
+const hoy = fechaLocal()
+const hace7 = fechaLocal(new Date(Date.now() - 6 * 864e5))
 const desde = ref(hace7)
 const hasta = ref(hoy)
 const q = ref('')

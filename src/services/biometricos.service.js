@@ -33,6 +33,10 @@ export const biometricosService = {
     const { data } = await api.post('/biometricos/gw/pasar', body, { timeout: 300000 })
     return data.data
   },
+  async gwEnviar(body) {
+    const { data } = await api.post('/biometricos/gw/enviar', body, { timeout: 180000 })
+    return data
+  },
   async gwAlta(formData) {
     const { data } = await api.post('/biometricos/gw/alta', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 })
     return data // { id_biometrico, data: [...] }

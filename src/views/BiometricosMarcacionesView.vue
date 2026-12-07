@@ -2,10 +2,11 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { biometricosService as svc } from '@/services/biometricos.service'
+import { fechaLocal } from '@/utils/fechaLocal'
 
 const route = useRoute()
 const router = useRouter()
-const hoy = new Date().toISOString().slice(0, 10)
+const hoy = fechaLocal()
 const desde = ref(hoy)
 const hasta = ref(hoy)
 const q = ref('')
@@ -32,8 +33,8 @@ async function consultar() {
   } finally { cargando.value = false }
 }
 function rango(dias) {
-  const f = new Date(); hasta.value = f.toISOString().slice(0, 10)
-  f.setDate(f.getDate() - dias); desde.value = f.toISOString().slice(0, 10)
+  const f = new Date(); hasta.value = fechaLocal(f)
+  f.setDate(f.getDate() - dias); desde.value = fechaLocal(f)
   consultar()
 }
 

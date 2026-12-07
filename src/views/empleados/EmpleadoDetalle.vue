@@ -42,11 +42,16 @@
           </div>
         </div>
 
-        <button v-if="can('incidencias', 'leer')" class="btn-incidencias cred-inc" @click="abrirIncidencias">
-          <i class="ti ti-alert-triangle"></i>
-          Incidencias
-          <span v-if="incidenciasPendientes" class="inc-count">{{ incidenciasPendientes }}</span>
-        </button>
+        <div class="cred-acciones">
+          <button v-if="auth.esAdmin && empleado.fotos" class="btn-incidencias cred-inc btn-enviar-bio" @click="abrirEnviarBio">
+            <i class="ti ti-fingerprint"></i> Enviar a biométrico
+          </button>
+          <button v-if="can('incidencias', 'leer')" class="btn-incidencias cred-inc" @click="abrirIncidencias">
+            <i class="ti ti-alert-triangle"></i>
+            Incidencias
+            <span v-if="incidenciasPendientes" class="inc-count">{{ incidenciasPendientes }}</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -291,6 +296,35 @@
     @close="showNuevaIncidencia = false"
     @done="onIncidenciaCreada"
   />
+
+  <!-- Modal: enviar al biométrico que elijas -->
+  <Teleport to="body">
+    <div v-if="showEnviarBio" class="modal-overlay overlay-top" @click.self="showEnviarBio = false">
+      <div class="foto-modal" style="max-width:460px;width:92%;text-align:left;padding:20px">
+        <button class="btn-close foto-modal-x" @click="showEnviarBio = false"><i class="ti ti-x"></i></button>
+        <h3 style="margin:0 0 4px"><i class="ti ti-fingerprint"></i> Enviar a biométrico</h3>
+        <p style="margin:0 0 12px;opacity:.75">{{ empleado.nombreCompleto }} · se envía con su foto guardada</p>
+        <p v-if="enviarBio.cargando && !enviarBio.equipos.length">Cargando equipos…</p>
+        <p v-if="enviarBio.error" style="color:#f87171">{{ enviarBio.error }}</p>
+        <label v-for="e in enviarBio.equipos" :key="e.id" style="display:flex;gap:8px;align-items:center;padding:6px 0;cursor:pointer">
+          <input type="checkbox" :value="e.id" v-model="enviarBio.sel" :disabled="e.online === false" />
+          <span>{{ e.nombre }}</span>
+          <small :style="{ color: e.online === false ? '#f87171' : '#34d399' }">{{ e.online === false ? 'sin conexión' : 'en línea' }}</small>
+        </label>
+        <div v-if="enviarBio.resultado.length" style="margin-top:10px;font-size:13px">
+          <div v-for="(r, i) in enviarBio.resultado" :key="i" :style="{ color: r.error ? '#f87171' : '#34d399' }">
+            {{ r.destino }}: {{ r.error ? r.error : 'enviado' }}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+          <button class="btn-sm" @click="showEnviarBio = false">Cerrar</button>
+          <button class="btn-sm cred-btn" :disabled="enviarBio.enviando || !enviarBio.sel.length" @click="enviarABio">
+            {{ enviarBio.enviando ? 'Enviando…' : 'Enviar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 
   <!-- Modal foto de perfil -->
   <Teleport to="body">
@@ -558,6 +592,30 @@ async function generarLink() {
 async function copiarLink() {
   try { await navigator.clipboard.writeText(linkEnrolamiento.value.url); linkCopiado.value = true }
   catch { /* el input queda seleccionable para copiar a mano */ }
+}
+
+// ── Enviar al biométrico (gateway) que elijas ──
+const showEnviarBio = ref(false)
+const enviarBio = reactive({ equipos: [], sel: [], cargando: false, enviando: false, error: '', resultado: [] })
+async function abrirEnviarBio() {
+  showEnviarBio.value = true
+  Object.assign(enviarBio, { sel: [], error: '', resultado: [], cargando: true })
+  try {
+    const r = await biometricosService.gwEquipos()
+    enviarBio.equipos = r.data || []
+  } catch (e) {
+    enviarBio.error = e?.response?.data?.message || 'No se pudo cargar la lista de equipos'
+  } finally { enviarBio.cargando = false }
+}
+async function enviarABio() {
+  enviarBio.enviando = true; enviarBio.error = ''; enviarBio.resultado = []
+  try {
+    const r = await biometricosService.gwEnviar({ id_empleado: Number(route.params.id), destinos: enviarBio.sel })
+    enviarBio.resultado = r.data || []
+    if (enviarBio.resultado.length && enviarBio.resultado.every(x => !x.error)) showSuccess('Enviado al biométrico')
+  } catch (e) {
+    enviarBio.error = e?.response?.data?.message || 'No se pudo enviar'
+  } finally { enviarBio.enviando = false }
 }
 
 // ── Incidencias del empleado ──
@@ -1260,6 +1318,8 @@ select option { background: var(--bg1); }
   .asis-grid { grid-template-columns: 1fr 1fr; }
 }
 
+.cred-acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+.btn-enviar-bio { background: rgba(59,130,246,.15); border-color: rgba(59,130,246,.5); color: #93c5fd; }
 /* ── Incidencias ── */
 .btn-incidencias {
   margin-left: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
